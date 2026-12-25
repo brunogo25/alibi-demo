@@ -17,6 +17,9 @@
   const words = (w) => (app && w.app ? { ...w, ...w.app } : w), frame = words(W.frame);
   const tell = (what) => window.webkit?.messageHandlers?.demo?.postMessage(what);
   const variant = {};
+  /** A finger taps, a pointer clicks. */
+  const dotted = (t) => t.split(/(•\w+)/).map((p) => { if (p[0] !== "•") return p; const s = document.createElement("span"); s.className = "felt " + p.slice(1); s.textContent = p.slice(1); return s; });
+  const finger = matchMedia("(hover: none)"), said = (t) => (finger.matches ? t.replace(/\bClick\b/g, "Tap").replace(/\bclick\b/g, "tap") : t);
   const running = new Set();
   let index = -1;
 
@@ -82,7 +85,7 @@
         h.append(b);
       }
     },
-    say(text, quick) { const s = document.createElement("span"); s.textContent = text; s.style.animationDelay = quick ? "0ms" : "120ms"; $("line").replaceChildren(s); },
+    say(text, quick) { const s = document.createElement("span"); s.replaceChildren(...dotted(said(text))); s.style.animationDelay = quick ? "0ms" : "120ms"; $("line").replaceChildren(s); },
     more(...what) { what.forEach((e, i) => { e.style.animationDelay = `${260 + i * 80}ms`; }); $("more").replaceChildren(...what); },
     hint(kind, x, y) { const h = $("hint"); h.className = kind && !d.calm ? kind : ""; if (kind) { h.style.left = x + "px"; h.style.top = y + "px"; } },
     /** The thing is done: the line says what came of it, the button names what comes next. */

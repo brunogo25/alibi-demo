@@ -19,7 +19,7 @@ window.STEPS = (() => {
   const put = (e, x, y, w, h) => { e.style.left = x + "px"; e.style.top = y + "px"; if (w != null) e.style.width = w + "px"; if (h != null) e.style.height = h + "px"; return e; };
   const count = (n) => Math.round(n).toLocaleString("en-US");
   const first = (name) => name.split(" ")[0];
-  const english = (id) => window.WORDS.english[id];
+  const english = (id) => (window.WORDS.english[id]).replace(/\bI /g, "I\u00a0");   // no line ends in "I"
   const dash = " · ";
   /** "477 messages, 2014 to 2026: 52% yours." */
   const counted = (c) => c.counted.replace(/, most in.*$/, "").replace(/\.+$/, "") + ".";
@@ -101,8 +101,8 @@ window.STEPS = (() => {
       this.sum = put(el("div"), c.x, c.y);
       this.sum.id = "sum";
       this.names = D.apps.map((a, i) => {
-        const b = el("button.app", el("b", a.name), el("small", count(a.n)));
-        b.setAttribute("aria-label", `${a.name}, ${count(a.n)}`);
+        const b = el("button.app", el("b", a.name), el("small", a.what));
+        b.setAttribute("aria-label", `${a.name}, ${a.what}`);
         b.onclick = () => { d.say(""); this.bring(d, i); if (++this.touched === 3) d.later(() => this.act(d), 650); };
         return b;
       });
@@ -132,7 +132,7 @@ window.STEPS = (() => {
       d.dust.home(i, this.at.c, this.radius(), () => {
         if (d.step !== this) return;
         this.got += D.apps[i].n;
-        this.sum.textContent = count(this.got);
+        this.sum.textContent = `${D.apps.length - this.left.size} ${d.words.of}`;
         this.sum.classList.add("on");
         d.map.alone(this.radius(), true);
         if (!this.left.size && this.got === d.dust.n) { this.names.forEach((n) => n.classList.add("home")); d.say(d.words.done); d.done(true); }
@@ -192,10 +192,10 @@ window.STEPS = (() => {
     show(d, key) {
       const c = d.map.by.get(key).card, marc = key === "c|P-1";
       d.map.pulse(null);
-      d.title(marc ? d.words.title : c.title);
+      d.title(marc ? d.words.named : c.title);
       d.done();
       d.say(marc ? d.words.done : c.counted ? counted(c) : "");
-      d.more(...(c.text ? [el("p", (c.text.match(/^.*?[.!?](?=\s|$)/) || [c.text])[0])] : []));
+      d.more(...(c.text ? [el("small.by", d.words.wrote), el("p", (c.text.match(/^.*?[.!?](?=\s|$)/) || [c.text])[0])] : []));
       d.map.stage(beside(d));
       d.map.focus(key);
     },
@@ -213,11 +213,11 @@ window.STEPS = (() => {
       d.map.fade(0.055);
       const [mine, theirs] = [D.lines[25685], D.lines[25686]], w = d.words;
       const [a, b] = mine.text.split(w.rests), [ea, eb] = english(25685).split(w.restsEnglish);
-      this.rest = el("span.rest", w.rests);
+      this.rest = el("span.rest", w.restsEnglish);
       this.said = el("div.said",
         el("span.when", `${mine.day}, ${mine.at}${dash}${mine.app}`),
-        el("p", el("span.dimmer", a), this.rest, b), el("p.en", el("span.dimmer", ea), el("span.rest", w.restsEnglish), eb),
-        el("p.theirs", theirs.text), el("p.en", `${first(theirs.with)}: ${english(25686)}`));
+        el("p", el("span.dimmer", ea), this.rest, eb), el("p.en", el("span.dimmer", a), el("span.rest", w.rests), b),
+        el("p.theirs", `${first(theirs.with)}: ${english(25686)}`), el("p.en", theirs.text));
       this.canvas = window.AlibiMap.square(d.wide ? 300 : 200);
       this.orb = el("button.orb", this.canvas, el("span", w.feeling));
       this.orb.setAttribute("aria-label", w.feeling);
@@ -357,7 +357,7 @@ window.STEPS = (() => {
         const face = clock(), p = D.lines[n.promise], date = el("span", eve(D.lines[n.ids[0]]));
         const talk = el("div.talk", ...n.ids.map((id) => {
           const l = D.lines[id], near = Math.abs(n.ids.indexOf(id) - n.ids.indexOf(n.promise)) < 2 && !(n.promise === 12467 && id === 12466);
-          const e = el(`div.${l.mine ? "mine" : "theirs"}${id === n.promise ? ".promise" : ""}${near ? "" : ".early"}`, l.text, el("i", english(id)));
+          const e = el(`div.${l.mine ? "mine" : "theirs"}${id === n.promise ? ".promise" : ""}${near ? "" : ".early"}`, english(id), el("i", l.text));
           e.line = l;
           return e;
         }));
@@ -407,7 +407,7 @@ window.STEPS = (() => {
     together(d) {
       if (this.met) return;
       this.met = true;
-      const list = el("ul.promises", ...this.nights.map((n) => { const l = D.lines[n.promise]; return el("li", el("small", `${first(l.with)}${dash}${l.day.split(" ").pop()}${dash}${l.at}`), l.text, el("i", english(n.promise))); }));
+      const list = el("ul.promises", ...this.nights.map((n) => { const l = D.lines[n.promise]; return el("li", el("small", `${first(l.with)}${dash}${l.day.split(" ").pop()}${dash}${l.at}`), english(n.promise), el("i", l.text)); }));
       const face = this.where(d);
       put(list, face.x, 0, face.w);
       this.box.append(list);
@@ -486,7 +486,7 @@ window.STEPS = (() => {
         said.append(el("span.at", b));
       });
       const open = (id) => {
-        const l = D.lines[id], src = el("div.source", el("small", `${l.mine ? "You to " + first(l.with) : first(l.with)}${dash}${l.day}, ${l.at}${dash}${l.app}`), el("p", l.text), el("p.en", english(id)));
+        const l = D.lines[id], src = el("div.source", el("small", `${l.mine ? "You to " + first(l.with) : first(l.with)}${dash}${l.day}, ${l.at}${dash}${l.app}`), el("p", english(id)), el("p.en", l.text));
         at.replaceChildren(src);
         if (l.memory) d.map.light(["s|" + l.memory, ...(d.map.by.get("s|" + l.memory)?.host ? [d.map.by.get("s|" + l.memory).host.key] : [])]);
       };
@@ -542,7 +542,7 @@ window.STEPS = (() => {
       d.map.hold(null);
       d.map.fade(0);
       const inside = (text) => { const out = []; let rest = text; for (;;) { const hit = stand.map((s) => [rest.indexOf(s), s]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0] || b[1].length - a[1].length)[0]; if (!hit) return out.concat(rest); out.push(rest.slice(0, hit[0]), el("span.name", el("span", hit[1]), el("span", w.stand[hit[1]]))); rest = rest.slice(hit[0] + hit[1].length); } };
-      const page = (kind) => el(`div.page.${kind}`, el("div.inner", el("h2", ...inside(w.question)), ...[562, 25682, 25684].map((id) => { const l = D.lines[id]; return el("div.row", el("small", ...inside(`${w.to} ${l.with}${dash}${l.day}`)), el("span", ...inside(l.text)), el("i", ...inside(english(id)))); })));
+      const page = (kind) => el(`div.page.${kind}`, el("div.inner", el("h2", ...inside(w.question)), ...[562, 25682, 25684].map((id) => { const l = D.lines[id]; return el("div.row", el("small", ...inside(`${w.to} ${l.with}${dash}${l.day}`)), el("span", ...inside(english(id))), el("i", ...inside(l.text))); })));
       this.here = page("here"); this.there = page("there");
       this.there.setAttribute("aria-hidden", "true");
       this.labels = [el("span.label", w.here), el("span.label", w.there)];

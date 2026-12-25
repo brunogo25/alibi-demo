@@ -49,9 +49,19 @@ body[data-step="hello"] #title.lines .sentence { margin: 0 auto; }
 #title .w { display: inline-block; white-space: pre; animation: rise 0.8s var(--go) backwards; }
 #line { margin-top: 18px; font-size: 19px; line-height: 1.42; color: rgba(255, 255, 255, 0.82); min-height: 1.42em; text-wrap: pretty; }
 #line span, #more > * { display: block; animation: rise 0.7s var(--go) backwards; }
+/* A feeling named in a line, after a dot in its colour. */
+#line .felt { display: inline; animation: none; white-space: nowrap; }
+#line .felt::before { content: ""; display: inline-block; width: 0.56em; height: 0.56em; border-radius: 50%; margin-right: 0.3em; vertical-align: 0.06em; }
+#line .joy::before { background: #ffc93c; }
+#line .love::before { background: #ff6fa8; }
+#line .sadness::before { background: #3d8bff; }
+#line .anger::before { background: #ff4136; }
+#line .fear::before { background: #9b6bff; }
+#line .disgust::before { background: #3fcf6b; }
 #more { font-size: 16px; line-height: 1.5; color: var(--faint); }
 #more > p { color: rgba(255, 255, 255, 0.64); }
 #more:not(:empty) { margin-top: 16px; }
+#more > .by { font-size: 13px; margin-bottom: 3px; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 .turn-words { font: 400 17px var(--sans); color: var(--faint); margin-left: 12px; vertical-align: middle; }
 
@@ -242,6 +252,7 @@ body.reading #say * { pointer-events: none; }
   #left { display: none; }
   #skip { margin-left: auto; font-size: 14px; }
   #say { right: var(--edge); width: auto; bottom: calc(112px + env(safe-area-inset-bottom)); }
+  #split .row i { display: none; }
   #title { font-size: clamp(33px, 9.6vw, 42px); line-height: 1.05; }
   #line { margin-top: 11px; font-size: 17px; line-height: 1.38; }
   #more { font-size: 15px; line-height: 1.42; }

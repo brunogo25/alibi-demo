@@ -1,9 +1,15 @@
 // Every word of the demo. This is the file to edit: save, and the page shows it.
 //
-// A step's `title` is a list: the first is the one shown, the others wait behind the small arrow of `?words`. A title has
-// eight words at most, a line sixteen. `act` is what the button says before the thing is done, `next` after: it names what
-// comes. `app` says something else inside the Mac app. The lines people wrote are not here (they come from Lucía's archive, in
-// data.js, by number); their English is, in `english`.
+// Whoever reads it has never heard of Alibi. So, on every step:
+//   title   what Alibi does for you, as you would say it to a friend. Never an image, never a riddle.
+//   line    what is on the screen right now: Lucía's example, and what to click.
+//   done    what just happened, after they clicked.
+// If a line needs the next one to be understood, it is wrong. No "things", no "it" with nothing before it, no bare number: say of what.
+//
+// A `title` is a list: the first is the one shown, the others wait behind the small arrow of `?words`. A title has nine words at
+// most, a line sixteen, a button five. `act` is what the button says before the thing is done, `next` after: it names what comes.
+// "Click" becomes "Tap" by itself on a phone. `app` says something else inside the Mac app. The lines people wrote are not here (they
+// come from Lucía's archive, in data.js, by number); their English is, in `english`.
 "use strict";
 window.WORDS = {
   // Where the last button goes ("https://…"). Empty: no button.
@@ -11,90 +17,94 @@ window.WORDS = {
   getLabel: "Get Alibi for Mac",
 
   frame: {
-    who: "Lucía, invented", skip: "Skip to the map", back: "Back", left: "min left", soon: "Under a minute", again: "Start again", close: "Close",
+    who: "Example: Lucía", skip: "Skip to the map", back: "Back", left: "min left", soon: "Under a minute", again: "Start again", close: "Close",
     upright: "Turn your phone upright.",
     app: { skip: "Skip to the map" },
   },
 
   steps: {
     hello: {
-      title: ["For four minutes, you are Lucía.", "You have already written your life down."],
-      line: "She is invented. Her data is shaped like yours.",
-      next: "Begin",
+      title: ["A map of your life, made from your chats.", "See your people, feelings and years on one map."],
+      line: "Alibi is a Mac app. It shows your people, your years and how you felt.",
+      next: "See how it works",
     },
     apps: {
-      title: ["Your life is in fourteen apps.", "Every app keeps a piece of you."],
-      line: "Touch one. Bring it home.",
-      act: "Bring them all",
-      done: "26,029 things, in one place. Yours.",
-      next: "See what they make",
+      title: ["First, add your chats and apps.", "First, you add your apps."],
+      line: "Lucía, an invented person, uses 14 apps. Click one to add it.",
+      act: "Add all 14",
+      done: "Her messages, videos, songs and searches are now in one place, on her Mac.",
+      of: "of 14 apps",
+      next: "See her map",
     },
     map: {
-      title: ["They become one map.", "You, and everyone around you."],
-      line: "The closer, the more you write to each other. Turn it.",
-      act: "Turn it",
-      done: "Time goes round the rim. The colours are what you felt.",
+      title: ["Then Alibi draws your map.", "Everyone you know, on one map."],
+      line: "Lucía is in the middle. The people she writes to most are closest.",
+      act: "Turn the map",
+      // A dot before the name of a feeling is drawn in that feeling’s colour.
+      done: "Colours are feelings: •joy, •love, •sadness, •anger, •fear.",
       flat: "Flat", risen: "3D",
-      next: "Meet Marc",
+      next: "Open a person",
     },
     person: {
-      title: ["Marc, since 2014.", "Twelve years of one friend."],
-      line: "Touch Marc.",
-      act: "Touch Marc",
-      done: "477 messages. You write first half the time.",
-      next: "Look inside one night",
+      title: ["See your history with each person.", "Open a person. See your history."],
+      line: "Click Marc, the friend Lucía writes to most.",
+      act: "Open Marc",
+      named: "Marc, her friend since 2014.",
+      done: "477 messages in 12 years. Lucía starts half of their chats.",
+      wrote: "What Alibi wrote for Lucía:",
+      next: "See how she felt",
     },
     feeling: {
-      title: ["It knows why.", "A crooked bowl."],
-      line: "Every feeling opens the words it came from. Touch Joy.",
-      act: "Touch Joy",
-      done: "Real pleasure in making it, after hard months.",
+      title: ["See how you felt, in your own words.", "Alibi finds the feeling in a message."],
+      line: "Lucía wrote this to Marc. Click Joy to see which words show it.",
+      act: "Show the words",
+      done: "Alibi found joy in the yellow words.",
       feeling: "Joy",
       // The part of her line that the feeling rests on, as she wrote it, and in English.
       rests: "es lo mejor que me ha pasado en meses", restsEnglish: "it’s the best thing that’s happened to me in months",
-      next: "Go back to the start",
+      next: "See another year",
     },
     years: {
-      title: ["Turn back the years.", "2015 to now, in one turn."],
-      line: "Drag the light round.",
-      act: "Play",
-      done: "Drag it anywhere.",
-      next: "See what repeats",
+      title: ["Go back to any year.", "See who was there, year by year."],
+      line: "Drag the white dot around the map to change the year.",
+      act: "Play the years",
+      done: "Drag it to any year.",
+      next: "See a habit she repeats",
       year: {
-        2015: "Design school, and wanting another city.",
-        2016: "You graduate. You meet Tomás.",
-        2017: "A first payroll. A flat with Tomás.",
-        2018: "You say yes to a marathon.",
-        2019: "You finish it. Home comes apart.",
-        2020: "Alone, while the world was shut.",
-        2021: "You leave for Paris, frightened.",
-        2022: "Hugo. And work that keeps the nights.",
-        2023: "The year you stopped, and began again.",
-        2024: "A shared home, clay, a slower pace.",
-        2025: "Paris begins to feel like yours.",
-        2026: "Room for a wheel, and a bigger job.",
+        2015: "Lucía studies design and dreams of another city.",
+        2016: "She graduates, starts work, and meets Tomás.",
+        2017: "A design job, and a home with Tomás.",
+        2018: "She signs up for a marathon.",
+        2019: "She finishes the marathon. Life with Tomás gets harder.",
+        2020: "She and Tomás break up. She spends lockdown alone.",
+        2021: "She moves to Paris, and she is scared.",
+        2022: "She falls in love with Hugo. She works late at night.",
+        2023: "Work makes her ill. She stops, rests, and starts pottery.",
+        2024: "She lives with Hugo and slows down.",
+        2025: "Paris starts to feel like home.",
+        2026: "She becomes lead designer and makes room for pottery.",
       },
     },
     bias: {
-      title: ["Three people. Five years. The same night.", "One more hour."],
-      line: "Touch each night.",
-      act: "Open the night",
-      done: "Nobody saw all three. The map did.",
-      hour: "Always after one.",
-      name: "Planning fallacy",
-      says: "Thinking a task will take less time than it does.",
-      next: "Ask it something",
+      title: ["Alibi finds habits you repeat.", "See what you do again and again."],
+      line: "Three nights, three people. Click each clock to read what Lucía wrote.",
+      act: "Open a clock",
+      done: "Working late, again and again.",
+      hour: "Always after 1 a.m.",
+      name: "Later than planned",
+      says: "Three people, five years, the same habit. Psychologists call it the planning fallacy.",
+      next: "Ask a question",
     },
     ask: {
-      title: ["Ask your life.", "Ask anything. See where it says so."],
-      line: "Touch a question.",
-      act: "Ask",
-      done: "Every number opens the line it rests on.",
-      more: "Ask something else",
-      next: "What a model sees",
+      title: ["Ask about your life.", "Ask a question. See the proof."],
+      line: "Lucía asks, Alibi answers from her messages. Click a question.",
+      act: "Ask the first one",
+      done: "Click a number to read the message it comes from.",
+      more: "Ask another question",
+      next: "What about privacy?",
       questions: [
-        { ask: "When did I burn out, and who was there?",
-          answer: "In March 2023. On the 14th you told Hugo you felt empty and could not open Figma without your stomach hurting [560]. Two days later you were on sick leave [562]. Marc asked if you were really all right; at ten to two you said no [25682]. He offered to come that weekend [25683]." },
+        { ask: "When did I burn out, and who helped me?",
+          answer: "In March 2023. On the 14th you told Hugo you felt empty and your design app made your stomach hurt [560]. Two days later you were on sick leave [562]. Marc asked if you were all right; at 1:50 a.m. you said no [25682]. He offered to come that weekend [25683]." },
         { ask: "What made me happy after that?",
           answer: "Clay. After your first class in June you told Claire your hands were full of it and you were happy [13937]. Two days later you made a crooked bowl and called it the best thing in months [25685]. Marc wanted one, crooked too [25686]." },
         { ask: "What do I keep promising?",
@@ -102,20 +112,20 @@ window.WORDS = {
       ],
     },
     names: {
-      title: ["Names are replaced first.", "It stays with you."],
-      line: "Drag the line across.",
-      act: "Drag it",
-      done: "Your archive stays on your Mac. A model gets only the lines it needs.",
-      here: "On this Mac", there: "What a model sees",
-      question: "When did I burn out, and who was there?",
+      title: ["Names are hidden from AI.", "Names are replaced before the AI reads."],
+      line: "An AI writes the answers. Drag the line to see what it gets.",
+      act: "Show what the AI gets",
+      done: "Your data is saved on your Mac. The AI reads messages with the names hidden.",
+      here: "On Lucía’s Mac", there: "What the AI gets",
+      question: "When did I burn out, and who helped me?",
       // Each name of these lines, and what stands in its place.
       stand: { "Hugo Bernard": "Person A", "Marc Soler": "Person B", Hugo: "Person A" },
-      to: "You to", next: "Now play",
+      to: "You to", next: "Try the map",
     },
     yours: {
-      title: ["Now play.", "Now imagine yours."],
-      line: "Touch anything.",
-      small: "What you saw: an invented life, answers written in advance, no model running.",
+      title: ["Now try it yourself.", "Your turn."],
+      line: "Click any circle to read about it.",
+      small: "Lucía is not real, and this demo does not use AI. In the app, the map is yours.",
       tries: "Try", try: ["Mamá", "2020", "Anxiety"],
       flat: "Flat", risen: "3D", play: "Play the years", stop: "Stop", whole: "Whole map", ask: "Ask",
       app: { map: "Open my map", fiction: "Explore her life", fictionNote: "Alibi opens again on her life." },
