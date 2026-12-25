@@ -1,25 +1,23 @@
-// The dots: one for each thing Lucía left in an app (26,029 of them), over the map. They wait far out in the dark, gather
-// into a cloud an app, fly to her orb, and burst out of it to become the map.
+// The dots: one for each thing Lucía left in an app (26,029 of them), over the map. They wait far out in the dark, then
+// stand in a cloud beside each app and fly to its copy on her Mac.
 //
 //   const dust = AlibiDust.mount(element, window.LUCIA.apps)
 //   dust.far(centre, r)                   all of them, faint, round the orb
 //   dust.gather(places, animated)         a cloud an app: [{x, y, r}, …] in the order of the apps
-//   dust.home(i, centre, r, landed)       one app's dots fly to the orb; `landed()` when they are in it
-//   dust.become(centre, spots)            out of the orb, each to an orb of the map, wherever the eye has it by then: `centre()`
-//                                         and `spots()` give {x, y, r, wave, turn} at every frame
+//   dust.home(i, centre, r, landed, bend)   one app's dots fly there, on a curve (0: straight); `landed()` when they are in it
 //   dust.finish() · dust.clear()
 //
 // Written straight into the picture's own points: a dot is one point of light, and points of light add up.
 "use strict";
 window.AlibiDust = (() => {
-  const { ease, out, inOut } = window.AlibiMap, TAU = 2 * Math.PI;
+  const { ease, inOut } = window.AlibiMap, TAU = 2 * Math.PI;
 
   function mount(root, apps) {
     const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
     canvas.setAttribute("aria-hidden", "true");
     root.append(canvas);
     const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const N = apps.reduce((a, x) => a + x.n, 0), ax = new Float32Array(N), ay = new Float32Array(N), ox = new Float32Array(N), oy = new Float32Array(N), spot = new Uint8Array(N);
+    const N = apps.reduce((a, x) => a + x.n, 0), ax = new Float32Array(N), ay = new Float32Array(N), ox = new Float32Array(N), oy = new Float32Array(N);
     const u = new Float32Array(N), v = new Float32Array(N), lag = new Float32Array(N), light = new Uint8Array(N);
     // The same dots at every visit.
     let seed = 20261225;
@@ -108,17 +106,6 @@ window.AlibiDust = (() => {
           }
           if (age >= long + late) { q.mode = "none"; q.landed?.(); q.landed = null; }
           busy = true;
-        } else if (q.mode === "become") {
-          const long = 1.0, c = q.centre(), all = q.spots();
-          for (let i = q.from; i < q.to; i++) {
-            const o = all[spot[i]], k = (age - o.wave * 0.42 - o.turn * 0.5 - u[i] * 0.2) / long;
-            if (k <= 0 || k >= 1.25) continue;
-            const e = out(Math.min(1, k)), b = (1 - e) * 1.1, r = Math.max(2, o.r) * Math.sqrt(lag[i]) * (1.5 - 0.5 * e), a = v[i] * TAU;
-            const dx = o.x + r * Math.cos(a) - c.x, dy = o.y + r * Math.sin(a) - c.y;
-            dot(c.x + (dx * Math.cos(b) + dy * Math.sin(b)) * e, c.y + (dy * Math.cos(b) - dx * Math.sin(b)) * e, (90 + 130 * u[i]) * Math.min(1, k * 6) * (k > 0.72 ? 1 - (k - 0.72) / 0.53 : 1));
-          }
-          if (age > 2.9) q.mode = "none";
-          busy = true;
         }
       }
       g.putImageData(img, 0, 0);
@@ -150,33 +137,20 @@ window.AlibiDust = (() => {
       },
       /** The clouds somewhere else (the page changed size). */
       move(places) { groups.forEach((q, j) => { if (q.mode === "cloud" || q.mode === "gather") q.c = places[j]; }); wake(); },
-      home(j, c, r, landed) {
+      home(j, c, r, landed, bend = 1) {
         const q = groups[j];
         if (q.mode !== "cloud" && q.mode !== "gather") return false;
         here(q);
         if (calm()) { q.mode = "none"; landed?.(); wake(); return true; }
-        Object.assign(q, { goal: { x: c.x, y: c.y, r: r * 0.86 }, bend: q.c.x > c.x === q.c.y > c.y ? 1 : -1, landed, t0: now(), mode: "home" });
+        Object.assign(q, { goal: { x: c.x, y: c.y, r: r * 0.86 }, bend: (q.c.x > c.x === q.c.y > c.y ? 1 : -1) * bend, landed, t0: now(), mode: "home" });
         const most = q.c.r * 2.1 + 1, d0 = Math.hypot(q.c.x - c.x, q.c.y - c.y) - q.c.r;
         for (let i = q.from; i < q.to; i++) lag[i] = Math.min(1, Math.max(0, (Math.hypot(ax[i] - c.x, ay[i] - c.y) - d0) / most * 0.75 + u[i] * 0.25));
         wake();
         return true;
       },
-      become(centre, spots) {
-        const all = spots();
-        if (calm() || !all.length) return this.clear();
-        // The larger an orb, the more dots make it; none is made of nothing.
-        const total = all.reduce((a, p) => a + p.r * p.r + 4, 0), sum = [], t = now();
-        all.reduce((a, p, i) => (sum[i] = a + (p.r * p.r + 4) / total), 0);
-        for (const q of groups) {
-          Object.assign(q, { centre, spots, mode: "become", t0: t, landed: null });
-          for (let i = q.from; i < q.to; i++) { const x = (i * 0.61803398875) % 1; let k = 0; while (k < sum.length - 1 && sum[k] < x) k++; spot[i] = k; }
-        }
-        wake();
-      },
       /** What is moving gets there now. */
-      finish() { for (const q of groups) { if (q.mode === "gather") q.t0 = -100; if (q.mode === "home") { q.mode = "none"; q.landed?.(); q.landed = null; } if (q.mode === "become") q.mode = "none"; } wake(); },
-      busy: () => groups.some((q) => q.mode === "gather" || q.mode === "home" || q.mode === "become"),
-      left: () => groups.map((q, j) => (q.mode === "cloud" || q.mode === "gather" ? j : -1)).filter((j) => j >= 0),
+      finish() { for (const q of groups) { if (q.mode === "gather") q.t0 = -100; if (q.mode === "home") { q.mode = "none"; q.landed?.(); q.landed = null; } } wake(); },
+      busy: () => groups.some((q) => q.mode === "gather" || q.mode === "home"),
       clear() { for (const q of groups) { q.mode = "none"; q.landed = null; } wake(); },
     };
   }

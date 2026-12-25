@@ -1,36 +1,37 @@
 // The walk: one step at a time, forward and back, and what they all share (the title, the button, the ticks, the keys).
 //
-//   → Enter Space   the thing to do, then the next step      ←   the step before      0 to 9   that step      End   the free map
-//   P               hides the button and the frame (for a picture)                    Esc      closes what is open
-//   #bias           opens a step at once          ?words   a small arrow turns a title's other versions
+//   → Enter Space   goes on (first, what is still playing gets to its end)      ←   the step before      0 to 9   that step
+//   End   the last one      P   hides the button and the frame (for a picture)      Esc   closes what is open
+//   #habit          opens a step at once          ?words   a small arrow turns a title's other versions
 //
-// Whatever moves was started by `tween` or `later`: a click in the middle of a movement takes it to its end first, so
-// nothing waits and nothing queues.
+// Everything on a step plays by itself: nobody has to find what to click. Whatever moves was started by `tween` or `later`: a click
+// in the middle takes it all to its end, so nothing waits and nothing queues.
 //
 // In the Mac app `window.ALIBI_APP` is true before this runs: the page then says each step's `app` words, and speaks to the app
 // with three words (`demo` message handler): "close", "fiction" (her life in the app), "map" (the person's own).
 "use strict";
 (() => {
   const STEPS = window.STEPS, W = window.WORDS, app = window.ALIBI_APP === true, $ = (id) => document.getElementById(id);
-  const SECONDS = [10, 25, 22, 20, 25, 28, 38, 32, 22, 0];
+  const SECONDS = [7, 18, 12, 12, 14, 20, 14, 14, 14, 0];
   const still = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-width: 760px), (max-aspect-ratio: 1/1)"), editing = new URLSearchParams(location.search).has("words");
   const words = (w) => (app && w.app ? { ...w, ...w.app } : w), frame = words(W.frame);
   const tell = (what) => window.webkit?.messageHandlers?.demo?.postMessage(what);
   const variant = {};
   /** A finger taps, a pointer clicks. */
-  const dotted = (t) => t.split(/(•\w+)/).map((p) => { if (p[0] !== "•") return p; const s = document.createElement("span"); s.className = "felt " + p.slice(1); s.textContent = p.slice(1); return s; });
+  const dotted = (t) => t.split(/(•\w+)/).map((p) => { if (p[0] !== "•") return p; const s = document.createElement("span"); s.className = "felt " + p.slice(1).toLowerCase(); s.textContent = p.slice(1); return s; });
   const finger = matchMedia("(hover: none)"), said = (t) => (finger.matches ? t.replace(/\bClick\b/g, "Tap").replace(/\bclick\b/g, "tap") : t);
   const running = new Set();
   let index = -1;
 
   const d = {
-    app, tell, map: null, dust: null, thing: $("thing"), step: null, words: null, isDone: false, acting: false, quick: false,
+    app, tell, map: null, dust: null, thing: $("thing"), step: null, words: null, isDone: false, quick: false,
     get W() { return innerWidth; }, get H() { return innerHeight; }, get wide() { return !narrow.matches; }, get edge() { return innerWidth > 760 ? 44 : 22; }, get calm() { return still.matches; },
-    stepWords: (id) => words(W.steps[id]),
-    /** Where the words begin, on the page: on a phone the map stands above them. */
-    sayTop: () => { const top = $("say").getBoundingClientRect().top; return d.wide ? top : Math.max(innerHeight * 0.5, Math.min(innerHeight * 0.64, top - 10)); },
-    /** The same, by the words that are there now. */
-    free: () => $("say").getBoundingClientRect().top - 14,
+    /** Where a step's picture goes: under the words, over the button. */
+    room() { const say = $("say").getBoundingClientRect(), x = say.left, y = say.bottom + (d.wide ? Math.min(56, innerHeight * 0.05) : 14); return { x, y, w: innerWidth - 2 * x, h: d.foot() - (d.wide ? 34 : 14) - y }; },
+    /** Where the map goes beside the words; on a phone, under them. */
+    side() { const x = Math.round(innerWidth * 0.365), y = d.wide ? 84 : $("say").getBoundingClientRect().bottom + 6; return d.wide ? { x, y, w: innerWidth - x - $("say").getBoundingClientRect().left, h: innerHeight - y - 40 } : { x: 0, y, w: innerWidth, h: d.foot() - 10 - y }; },
+    foot: () => $("bar").getBoundingClientRect().top,
+    dotted,
 
     // ── what moves
     tween(seconds, each, end, wait = 0) {
@@ -48,15 +49,10 @@
       return one;
     },
     later(what, ms) { const one = { finish() { if (!running.delete(one)) return; clearTimeout(timer); what(); } }, timer = setTimeout(() => one.finish(), d.calm ? Math.min(ms, 60) : ms); running.add(one); return one; },
-    /** What a click in the middle does besides (the map's own walk, which is not a tween). */
-    onHurry(what) { d.hurried = what; },
     moving: () => running.size > 0 || d.map.busy() || d.dust.busy(),
     hurry() {
-      const h = d.hurried;
-      d.hurried = null;
       // What ends may start something else: that ends too, a few times over.
       for (let i = 0; i < 12 && running.size; i++) [...running].forEach((r) => r.finish());
-      if (h && !d.isDone) { h(); for (let i = 0; i < 6 && running.size; i++) [...running].forEach((r) => r.finish()); }
       d.dust.finish(); d.map.finish();
       // What the page itself moves gets there too.
       for (const a of document.getAnimations()) if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish();
@@ -87,26 +83,17 @@
     },
     say(text, quick) { const s = document.createElement("span"); s.replaceChildren(...dotted(said(text))); s.style.animationDelay = quick ? "0ms" : "120ms"; $("line").replaceChildren(s); },
     more(...what) { what.forEach((e, i) => { e.style.animationDelay = `${260 + i * 80}ms`; }); $("more").replaceChildren(...what); },
-    hint(kind, x, y) { const h = $("hint"); h.className = kind && !d.calm ? kind : ""; if (kind) { h.style.left = x + "px"; h.style.top = y + "px"; } },
-    /** The thing is done: the line says what came of it, the button names what comes next. */
-    done(silent) {
-      if (d.isDone) return;
-      d.isDone = true; d.acting = false;
-      d.hint();
-      if (!silent && d.words.done) d.say(d.words.done);
-      label();
-    },
-    again() { go(index, true); },
+    /** All of this step has played. */
+    done() { d.isDone = true; },
   };
   window.demo = d;
 
   function label() {
     const w = d.words, last = index === STEPS.length - 1, b = $("next");
-    b.textContent = last ? (app ? frame.close : W.getLabel) : d.isDone ? w.next : w.act || w.next;
-    b.hidden = last && !app && !W.get;
+    // At the end: her life can be asked; with an address, Alibi can be had; in the app, one's own map opens.
+    b.textContent = !last ? w.next : app ? (window.ALIBI_MAP ? w.map : frame.close) : W.get ? W.getLabel : w.ask;
     $("back").textContent = last ? frame.again : frame.back;
     $("back").hidden = index === 0;
-    if (last && app) { b.textContent = window.ALIBI_MAP ? w.map : frame.close; }
   }
 
   /** A line a sentence: a little smaller when that is all it takes, else each broken on its own. */
@@ -120,21 +107,23 @@
     if (k < 0.93) h.classList.add("wrap"); else if (k < 1) h.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(h).fontSize) * k * 10) / 10}px`;
   }
 
-  function clear() { for (const r of running) { running.delete(r); } d.hurried = null; }
+  function clear() { for (const r of running) { running.delete(r); } }
 
   function go(to, quick = false) {
     to = Math.max(0, Math.min(STEPS.length - 1, to));
-    const from = STEPS[index]?.id, step = STEPS[to];
+    const was = index, step = STEPS[to];
     if (d.step) { clear(); d.map.finish(); d.step.leave?.(d); }
-    d.map.pulse(null); d.map.hold(null); d.hint(); tip(null);
+    d.map.hold(null); tip(null);
     // Only a step from the one before it is a passage; from anywhere else the step is simply there.
     d.quick = quick || to !== index + 1 || d.calm;
-    index = to; d.step = step; d.words = words(W.steps[step.id]); d.isDone = false; d.acting = false;
-    if (d.quick || (step.id !== "apps" && step.id !== "map")) d.dust.clear();
+    index = to; d.step = step; d.words = words(W.steps[step.id]); d.isDone = false;
+    d.dust.clear();
     document.body.dataset.step = step.id;
+    document.body.dataset.lay = step.lay || "full";
     $("thing").replaceChildren();
     $("more").replaceChildren();
     delete $("title").dataset.text;
+    $("part").textContent = d.words.part || "";
     d.title(d.words.title);
     d.say(d.words.line);
     $("line").firstChild.style.animationDelay = "240ms";
@@ -144,21 +133,19 @@
     $("left").textContent = left > 45 ? `${Math.max(1, Math.round(left / 60))} ${frame.left}` : left ? frame.soon : "";
     $("skip").hidden = to === STEPS.length - 1 && !app;
     $("skip").textContent = to === STEPS.length - 1 ? frame.close : frame.skip;
-    step.enter(d, d.quick ? null : from);
+    step.enter(d);
+    // Back to a step that was seen: it is all there.
+    if (to < was) d.hurry();
     if (location.hash.slice(1) !== step.id) history.replaceState(null, "", "#" + step.id);
   }
 
-  /** The button, and the keys that stand for it: ends what moves, does the thing, goes on. */
+  /** The button, and the keys that stand for it: what still plays gets to its end; then, on. */
   function next() {
-    if (index === STEPS.length - 1) { if (app) tell(window.ALIBI_MAP ? "map" : "close"); else if (W.get) location.href = W.get; return; }
-    if (d.isDone) { d.hurry(); return go(index + 1); }
-    if (d.acting) { d.hurry(); return; }
-    if (d.moving()) d.hurry();
-    if (d.isDone) return go(index + 1);
-    d.acting = true;
-    if (d.step.act(d)) d.acting = false;
+    if (index === STEPS.length - 1) { if (app) tell(window.ALIBI_MAP ? "map" : "close"); else if (W.get) location.href = W.get; else d.step.ask(d); return; }
+    if (!d.isDone) { d.hurry(); d.done(); return; }
+    d.hurry();
+    go(index + 1);
   }
-
 
   // ── the pointer
   function tip(o, at) {
@@ -177,7 +164,7 @@
     $("upright").textContent = frame.upright;
     $("ticks").replaceChildren(...STEPS.map(() => document.createElement("i")));
     d.map = window.AlibiMap.mount($("map"), window.LUCIA, {
-      onPick: (key) => d.step.onPick?.(d, key), onTurn: (by) => d.step.onTurn?.(d, by), onBeam: (a, down, up) => d.step.onBeam?.(d, a, down, up), onHover: tip,
+      onPick: (key) => d.step.onPick?.(d, key), onHover: tip,
     });
     d.dust = window.AlibiDust.mount($("dust"), window.LUCIA.apps);
     go(Math.max(0, at), at > 0);
@@ -192,7 +179,7 @@
   addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const on = document.activeElement;
-    if (e.repeat) { if (/^Arrow|^Page/.test(e.key)) e.preventDefault(); return; }   // a key held down is one key
+    if (e.repeat) { if (/^Arrow|^Page|^Enter$/.test(e.key)) e.preventDefault(); return; }   // a key held down is one key
     if (e.key === "ArrowRight" || e.key === "PageDown" || ((e.key === "Enter" || e.key === " ") && (!on || on === document.body))) { e.preventDefault(); next(); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (index) go(index - 1); }
     else if (e.key === "End") go(STEPS.length - 1);

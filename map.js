@@ -3,13 +3,14 @@
 // their conversations as arcs, the map arriving out of one orb, a place on the page that the dial keeps to (`stage`), the
 // light that goes round the years, and the colours of an orb as the Mac paints them (Map/OrbPaint.swift: the same numbers).
 //
-//   const map = AlibiMap.mount(element, window.LUCIA, { onPick, onTurn, onBeam, onHover })
+//   const map = AlibiMap.mount(element, window.LUCIA, { onPick, onHover })
 //   map.stage({x, y, w, h})        the part of the page the dial stands in; it glides there
 //   map.alone(px) · map.arrive()   the owner's orb alone, that large · everyone comes out of it, in four waves
 //   map.look("near" | "people" | "years" | "all") · map.focus(key) · map.reset() · map.rise(on)
-//   map.light(keys) · map.trail(keys, done, each) · map.sweep(angle | null) · map.angleOf(year) · map.dateAt(angle)
-//   map.pulse(key | null)          the white ring that says "touch this"
-//   map.hold("turn" | "beam" | null)   what a hand on it does
+//   map.light(keys) · map.trail(keys, done, each) · map.sweep(angle | null) · map.dateAt(angle)
+//   map.part("me" | "people" | "years" | "all")   one part lit, the rest dim
+//   map.moments([[key, words], …])   a few moments by name     map.mute(on)   no word at all
+//   map.hold("turn" | null)            whether a hand turns it
 //
 // Keys: "me", "c|<card>", "s|<memory>" (a memory on the rim, or an arc round a person).
 "use strict";
@@ -118,18 +119,24 @@ window.AlibiMap = (() => {
 
   // ───────── the dial, prepared
 
+  /** The page draws what it explains and no more: the people with a chat of their own, and what happened within two years that a feeling was
+   *  found in. The app's map has all of it: those only talked about, whole archives, the grey ones, each conversation round its person. */
+  const known = (c) => c.section !== "People" || (c.circle < 4 && c.mix.length > 0 && c.r > 0.2);
+  const felt = (m) => m.dated && m.mix.length > 0 && m.days <= 731;
+
   function prepare(D) {
     const orbs = [], by = new Map(), arcs = [];
     const add = (o) => { o.state = "rest"; o.dark = 0; o.glow = 0; o.breath = 1; o.seed = (hash(o.key) % 1000) / 1000; orbs.push(o); by.set(o.key, o); return o; };
     add({ key: "me", kind: "me", p: [0, 0, 0], r: D.owner.radius, h: D.owner.height, title: D.owner.title, wave: 0 });
-    for (const c of D.cards) {
+    for (const c of D.cards.filter(known)) {
       const person = c.section === "People", chapter = c.section === "Chapters";
       add({ key: "c|" + c.id, kind: person ? "person" : chapter ? "chapter" : "card", p: c.p, r: c.r, h: c.h, mix: c.mix, white: person ? 0.86 : 0.55, title: c.title, card: c, wave: person ? 0 : 3 });
     }
     const most = Math.max(...D.memories.map((m) => m.white));
-    for (const m of D.memories) add({ key: "s|" + m.id, kind: "memory", p: m.p, r: m.r, h: m.h, mix: m.mix, white: 0.3 + 0.24 * Math.sqrt(m.white / most), title: m.seen[0] || m.title, memory: m, dated: m.dated, talk: m.talk, wave: 2 });
+    for (const m of D.memories.filter(felt)) add({ key: "s|" + m.id, kind: "memory", p: m.p, r: Math.max(m.r, 0.13), h: m.h, mix: m.mix, white: 0.3 + 0.24 * Math.sqrt(m.white / most), title: m.seen[0] || m.title, memory: m, dated: m.dated, talk: m.talk, wave: 2 });
     for (const o of D.orbits) {
       const host = by.get("c|" + o.card);
+      if (!host) continue;
       const a = { key: "s|" + o.id, kind: "arc", host, start: o.start, end: o.end, radius: o.radius, mix: o.mix, title: o.seen[0] || o.title, memory: o, state: "rest", dark: 0, glow: 0, pts: [] };
       arcs.push(a);
       by.set(a.key, a);
@@ -143,16 +150,16 @@ window.AlibiMap = (() => {
       o.angle = a < 0 ? a + TAU : a;
     }
     const people = new Map(orbs.filter((o) => o.kind === "person").map((o) => [o.title, o]));
-    for (const o of people.values()) if (o.arcs) o.reach = Math.max(...o.arcs.map((a) => a.radius));
+    for (const o of people.values()) if (o.arcs) o.reach = o.r * 1.12;
     const ties = new Map(), owners = new Map();
-    for (const c of D.cards) {
+    for (const c of D.cards.filter(known)) {
       ties.set("c|" + c.id, c.ties.map((t) => "s|" + t).filter((k) => by.has(k)));
       for (const t of c.ties) { const k = "s|" + t; if (!owners.has(k)) owners.set(k, []); owners.get(k).push("c|" + c.id); }
     }
     for (const [k, l] of owners) ties.set(k, l);
     const veins = new Map();
     for (const [card, stretch] of D.veins) { const k = "c|" + card; if (!veins.has(k)) veins.set(k, { v: 0, to: 0, list: [] }); if (by.has("s|" + stretch)) veins.get(k).list.push(by.get("s|" + stretch)); }
-    return { D, orbs, by, arcs, people, ties, veins, spans: D.spans.map((s) => ({ ...s, key: "c|" + s.card, v: 0, to: 0 })) };
+    return { D, orbs, by, arcs, people, ties, veins };
   }
 
   // ───────── on the page
@@ -172,9 +179,10 @@ window.AlibiMap = (() => {
     let rise = 0, riseTo = 0, riseFrom = 0, riseT0 = -1;
     let fly = null, inertia = null, turning = false, spinSpeed = TAU / 240;
     let came = 0, comeT0 = -1, fade = 1, fadeTo = 1, ownerUp = 1, upT0 = -1, words = 1, wordsTo = 1, crown = 1, crownTo = 1;
-    let chosen = null, threads = [], beam = null, beamShown = 0, walk = null, pulse = null, pulseT0 = 0, hovered = null, focusOn = null;
+    let chosen = null, threads = [], beam = null, beamShown = 0, walk = null, hovered = null, focusOn = null;
+    let mute = false, named = null, bright = null;                                       // the part of the map whose words stay lit (`part`)
     let written = [];                                       // the people's names of the last frame, and where each lies
-    let hand = null, drag = null, pinch = null, turned = 0, raf = 0, last = 0, gone = false, slow = 0, count = 0, drawn = 0;
+    let hand = null, drag = null, pinch = null, raf = 0, last = 0, gone = false, slow = 0, count = 0, drawn = 0;
     const touches = new Map();
     const now = () => performance.now() / 1000;
 
@@ -238,12 +246,12 @@ window.AlibiMap = (() => {
     }
 
     // ── what is lit
-    function set(lit, ring, pairs = []) {
+    function set(lit, ring, pairs = [], part = null) {
       const rest = !lit.size && beam === null;
+      bright = part;
       for (const o of [...M.orbs, ...M.arcs]) o.state = rest ? "rest" : o.key === ring ? "ring" : lit.has(o.key) ? "lit" : "dark";
       chosen = ring; threads = pairs;
       for (const [k, v] of M.veins) v.to = k === ring ? 1 : 0;
-      for (const s of M.spans) s.to = s.key === ring ? 1 : 0;
       wordsTo = rest ? 1 : 0.32;
       wake();
     }
@@ -272,12 +280,6 @@ window.AlibiMap = (() => {
       for (const a of M.arcs) for (const p of a.pts) { const d = Math.hypot(x * dpr - p[0], y * dpr - p[1]) / dpr; if (d < least) { least = d; arc = a; } }
       return (arc && least < gap ? arc : close || arc)?.key ?? null;
     }
-    /** The angle of the dial under a point of the page, from the top, clockwise. */
-    function angleAt(x, y) {
-      const { E, R, U, B, f, cx, cy } = eye(), a = (x * dpr - cx) / f, b = -(y * dpr - cy) / f, d = [0, 1, 2].map((i) => a * R[i] + b * U[i] - B[i]);
-      const t = d[1] < -0.0001 ? -E[1] / d[1] : 1000, p = Math.atan2(E[0] + d[0] * t, -(E[2] + d[2] * t));
-      return p < 0 ? p + TAU : p;
-    }
     canvas.addEventListener("pointerdown", (e) => {
       if (!hand || (e.pointerType === "mouse" && e.button)) return;
       try { canvas.setPointerCapture(e.pointerId); } catch {}
@@ -286,7 +288,6 @@ window.AlibiMap = (() => {
       if (touches.size === 2 && hand === "turn") { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: cam.dist }; drag = null; return; }
       fly = null; inertia = null;
       drag = { id: e.pointerId, x: at.x, y: at.y, last: at, t: now(), moved: false, vaz: 0 };
-      if (hand === "beam") opts.onBeam?.(angleAt(at.x, at.y), true);
       wake();
     });
     canvas.addEventListener("pointermove", (e) => {
@@ -300,12 +301,10 @@ window.AlibiMap = (() => {
       if (!drag || drag.id !== e.pointerId) { if (e.pointerType === "mouse" && hand === "turn") hover(pickAt(at.x, at.y), at); return; }
       const dx = at.x - drag.last.x, dy = at.y - drag.last.y;
       if (!drag.moved && Math.hypot(at.x - drag.x, at.y - drag.y) > 5) { drag.moved = true; turning = false; hover(null); }
-      if (drag.moved && hand === "beam") opts.onBeam?.(angleAt(at.x, at.y), false);
-      else if (drag.moved) {
+      if (drag.moved) {
         const t = now(), k = 0.0058;
-        cam.az -= dx * k; cam.el = clamp(cam.el + dy * k, MIN_EL, MAX_EL); turned += Math.hypot(dx, dy) * k;
+        cam.az -= dx * k; cam.el = clamp(cam.el + dy * k, MIN_EL, MAX_EL);
         drag.vaz = drag.vaz * 0.6 + ((-dx * k) / Math.max(1 / 240, t - drag.t)) * 0.4; drag.t = t;
-        opts.onTurn?.(turned);
       }
       drag.last = at;
       wake();
@@ -315,7 +314,6 @@ window.AlibiMap = (() => {
       if (pinch) { if (touches.size < 2) pinch = null; return; }
       if (!drag || drag.id !== e.pointerId) return;
       const d = drag, at = local(e); drag = null;
-      if (hand === "beam") return opts.onBeam?.(angleAt(at.x, at.y), false, true);
       if (!d.moved) { if (e.type === "pointerup") opts.onPick?.(pickAt(at.x, at.y, e.pointerType === "touch" ? 20 : 9)); }
       else if (!calm() && now() - d.t < 0.08 && Math.abs(d.vaz) > 0.05) inertia = clamp(d.vaz, -5, 5);
       wake();
@@ -345,7 +343,7 @@ window.AlibiMap = (() => {
       W = w; H = h; dpr = d;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       if (first) Object.assign(stage, { x: 0, y: 0, w: W, h: H });
-      Object.assign(cam, whole());
+      Object.assign(cam, focusOn ? near(focusOn) : whole());
       wake();
     }
     const toward = (v, to, dt, speed) => { const d = to - v; return Math.abs(d) < 0.004 ? to : v + d * (1 - Math.exp(-dt * speed)); };
@@ -381,9 +379,7 @@ window.AlibiMap = (() => {
       fade = step(fade, fadeTo, calm() ? 1000 : 4); words = step(words, wordsTo); crown = step(crown, crownTo, calm() ? 1000 : 5); beamShown = step(beamShown, beam === null ? 0 : 1);
       for (const o of [...M.orbs, ...M.arcs]) { o.dark = step(o.dark, o.state === "dark" ? 1 : 0); o.glow = step(o.glow, o.state === "ring" ? 1 : o.state === "lit" ? 0.5 : 0); }
       for (const v of M.veins.values()) v.v = step(v.v, v.to);
-      for (const s of M.spans) s.v = step(s.v, s.to);
       if (!calm() && fade > 0.02) { for (const o of M.orbs) if (o.kind !== "memory") o.breath = 1.01 + 0.03 * Math.sin(TAU * (t / (2.6 + 2.2 * o.seed) + o.seed)); busy = true; } else for (const o of M.orbs) o.breath = 1;
-      if (pulse) busy = !calm();
       draw(t);
       drawn++;
       if (busy) wake(); else last = 0;
@@ -419,7 +415,6 @@ window.AlibiMap = (() => {
         const outer = Math.hypot(D.strokes[i][0], D.strokes[i][2]) > D.chapterRadius, a = proj(...D.strokes[i]), b = proj(...D.strokes[i + 1]);
         ctx.strokeStyle = grey(1, 0.34 * (outer ? w3 : w2) * fade * mixed(0.4, 1, words)); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
-      for (const s of M.spans) if (s.v > 0.01) ring(s.radius, s.start, mixed(s.start, s.end, s.v), 1, 0.9 * s.v, Math.max(1.5 * dpr, (f * 0.045) / away));
 
       // The light that goes round: bright at its edge, fading behind it.
       if (beam !== null || beamShown > 0.01) {
@@ -436,7 +431,6 @@ window.AlibiMap = (() => {
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = grey(1, beamShown * fade); ctx.beginPath(); ctx.arc(b.x, b.y, 6.5 * dpr, 0, TAU); ctx.fill();
-        if (pulse === "beam") halo(b.x, b.y, 6.5 * dpr, t);
       }
 
       // Where each orb is now.
@@ -499,14 +493,14 @@ window.AlibiMap = (() => {
         ctx.drawImage(pic, x - r, y - r, 2 * r, 2 * r);
         if (lit > 0.02 && o.kind !== "me") { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.22 * lit * k; ctx.drawImage(pic, x - r, y - r, 2 * r, 2 * r); ctx.globalCompositeOperation = "source-over"; }
         ctx.globalAlpha = 1;
-        if (o.arcs) for (const a of o.arcs) arc(a, o, proj, f, k);
+        if (o.arcs) for (const a of o.arcs) a.pts = [[x, y]];
         else if (o.kind === "person") { ctx.strokeStyle = grey(1, 0.3 * k * mixed(1, 0.3, o.dark)); ctx.lineWidth = hair; ctx.beginPath(); ctx.arc(x, y, r * 1.45 + 1.5 * dpr, 0, TAU); ctx.stroke(); }
-        if (o.key === chosen || (o.key === hovered && o.key !== chosen)) { ctx.strokeStyle = grey(1, (o.key === chosen ? 1 : 0.7) * fade); ctx.lineWidth = Math.max(1.25 * dpr, hair); ctx.beginPath(); ctx.arc(x, y, (o.arcs ? (o.arcs.reduce((m, a) => Math.max(m, a.radius), 0) + 0.09) * f / o.depth : r * 1.3 + 4 * dpr), 0, TAU); ctx.stroke(); }
-        if (o.key === pulse) halo(x, y, o.arcs ? ((o.arcs.reduce((m, a) => Math.max(m, a.radius), 0) + 0.05) * f) / o.depth : r * 1.3, t);
+        if (o.key === chosen || (o.key === hovered && o.key !== chosen)) { ctx.strokeStyle = grey(1, (o.key === chosen ? 1 : 0.7) * fade); ctx.lineWidth = Math.max(1.25 * dpr, hair); ctx.beginPath(); ctx.arc(x, y, r * 1.22 + 4 * dpr, 0, TAU); ctx.stroke(); }
         if (o.kind === "me" && came > 0.2 && r > 9 * dpr) { ctx.globalAlpha = ease((came - 0.2) * 3) * fade * mixed(1, 0.5, o.dark); ctx.fillStyle = "#000"; ctx.font = `600 ${(r * 0.52).toFixed(1)}px ${SANS}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(o.title, x, y + r * 0.18); ctx.globalAlpha = 1; }
       }
 
       // The words, always on top.
+      if (mute) { written = []; return; }
       ctx.textBaseline = "alphabetic";
       const mid = proj(0, 0, 0), flat = Math.sin(cam.el), taken = [], small = [];
       written = [];
@@ -526,18 +520,18 @@ window.AlibiMap = (() => {
         // On a phone, too small to read, the closest people keep their first name.
         const short = W < 760 && css < 9 && own?.r > 0.36;
         const near = own?.r > 0.36;   // the closest people
-        if ((css < (near ? 4.6 : person ? 7.5 : 4.6) && !short) || q.depth < NEAR) continue;
+        if ((css < (near ? 4.6 : person ? 7.5 : 3.2) && !short) || q.depth < NEAR) continue;
         const px = (short ? 11 : clamp(css, near ? 10.5 : spaced ? 10.8 : 9.5, person ? 17 : 15)) * dpr;
         ctx.font = `${spaced ? 600 : person ? 500 : 400} ${(spaced ? px * 0.78 : px).toFixed(1)}px ${SANS}`;
         if ("letterSpacing" in ctx) ctx.letterSpacing = spaced ? `${(px * 0.14).toFixed(1)}px` : "0px";
-        const dim = own ? (own.state === "dark" ? words : 1) : spaced ? clamp((words - 0.32) / 0.68, 0, 1) : words;
+        const dim = own ? (own.state === "dark" ? words : 1) : spaced ? clamp((words - 0.32) / 0.68, 0, 1) : bright === "years" ? 1 : words;
         ctx.fillStyle = grey(person ? 0.97 : spaced ? 0.78 : 0.6, a * fade * dim * keep(q.depth));
         const text = short ? l.text.split(" ")[0] : l.text, wide = ctx.measureText(text).width;
         ctx.textAlign = "left";
         if (!person) {
           // Outside the dial whichever way it is turned: centred over and under it, beside it at the sides. Cut by the page's edge, it is not written.
           const dx = q.x - mid.x, side = clamp((dx / (Math.hypot(dx, q.y - mid.y) || 1)) * 1.5, -1, 1), x = q.x + (wide * (side - 1)) / 2;
-          if (x < 3 || x + wide > w - 3) continue;
+          if (x < Math.max(3, stage.x * dpr) || x + wide > Math.min(w - 3, (stage.x + stage.w) * dpr)) continue;
           if (taken.some((k) => k[4] && x < k[2] && k[0] < x + wide && q.y - px * 0.4 < k[3] && k[1] < q.y + px * 0.4)) continue;   // a year, on someone's orb
           ctx.fillText(text, x, q.y + px * 0.35);
           continue;
@@ -559,37 +553,29 @@ window.AlibiMap = (() => {
         ctx.fillText(text, places[i][0], places[i][1] + tall);
       }
       if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+      moments(f);
     }
-    /** The ring that says "touch this": it opens and goes, once a breath. */
-    function halo(x, y, r, t) {
-      const k = calm() ? 0.35 : ((t - pulseT0) % 2.2) / 1.5;
-      if (k > 1) return;
-      ctx.strokeStyle = grey(1, 0.95 * (1 - k) * Math.min(1, k * 8) * fade); ctx.lineWidth = 2 * dpr;
-      ctx.beginPath(); ctx.arc(x, y, r + (4 + 26 * out(k)) * dpr, 0, TAU); ctx.stroke();
-    }
-    /** A conversation round its person: its colours side by side across the band, the strongest outside. */
-    function arc(a, host, proj, f, k) {
-      const grown = came >= 1 ? 1 : out(waveOf(1, host.turn)), end = mixed(a.start, a.end, grown), n = Math.max(3, Math.ceil((end - a.start) * 12)), parts = a.mix.length ? a.mix : [[null, 1]];
-      a.pts = [];
-      if (grown <= 0) return;
-      const wide = a.state === "ring" || a.key === hovered ? 0.085 : 0.05, alpha = k * mixed(1, 0.2, a.dark);
-      let at = 0;
-      ctx.lineCap = "butt";
-      for (const [e, share] of parts) {
-        const mid = a.radius + wide / 2 - wide * (at + share / 2);
-        at += share;
-        ctx.beginPath();
-        for (let i = 0; i <= n; i++) {
-          const g = a.start + ((end - a.start) * i) / n, q = proj(host.at[0] + mid * host.breath * Math.sin(g), host.at[1], host.at[2] - mid * host.breath * Math.cos(g));
-          i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
-          if (share === parts[0][1]) a.pts.push([q.x, q.y]);
-        }
-        const c = e ? Paint.tone(HEX[e]).map((v) => Math.round(v * 255)) : [150, 150, 150];
-        ctx.lineWidth = Math.max(0.9 * dpr, (f * wide * share * 1.06) / host.depth); ctx.strokeStyle = `rgba(${c},${alpha.toFixed(3)})`; ctx.stroke();
+    /** A few moments by name, each beside its orb on the side of the middle, where there is room. */
+    function moments(f) {
+      if (!named || mute) return;
+      const px = clamp((0.36 * f) / cam.dist / dpr, 11, 15) * dpr, mid = (stage.x + stage.w / 2) * dpr;
+      ctx.font = `500 ${px.toFixed(1)}px ${SANS}`; ctx.textAlign = "left"; ctx.lineJoin = "round";
+      for (const [key, text] of named) {
+        const o = M.by.get(key);
+        if (!o?.sr || o.state === "dark") continue;
+        const wide = ctx.measureText(text).width, y = o.sy + px * 0.35, right = o.sx + o.sr + 7 * dpr, left = o.sx - o.sr - 7 * dpr - wide;
+        // On the side of the middle; else outside; on a phone there is not room for all of them.
+        const x = (o.sx < mid ? [right, left] : [left, right]).find((x) => x > stage.x * dpr && x + wide < (stage.x + stage.w) * dpr
+          && !written.some(({ box: b }) => x < (b[2] + 3) * dpr && (b[0] - 3) * dpr < x + wide && y - px * 0.8 < b[3] * dpr && b[1] * dpr < y + px * 0.25)
+          && ![...M.people.values()].some((q) => q.sr && x < q.sx + q.sr && q.sx - q.sr < x + wide && y - px * 0.8 < q.sy + q.sr && q.sy - q.sr < y + px * 0.25));
+        if (x === undefined) continue;
+        ctx.strokeStyle = grey(0, 0.9 * fade * o.a); ctx.lineWidth = 5 * dpr; ctx.strokeText(text, x, y);
+        ctx.fillStyle = grey(0.97, fade * o.a); ctx.fillText(text, x, y);
+        written.push({ text, box: [x, y - px * 0.8, x + wide, y + px * 0.25].map((v) => v / dpr) });
       }
     }
 
-    new ResizeObserver(() => { size(); opts.onSize?.(); }).observe(root);
+    new ResizeObserver(() => size()).observe(root);
     size();
     const timed = [...M.orbs.filter((o) => o.kind === "memory" && o.dated)];
     const SIGHTS = { near: D.peopleEdge + 0.7, people: D.timeOuter + 1.7, years: D.timeOuter + 2.4, all: D.reach + 0.5 };
@@ -614,16 +600,26 @@ window.AlibiMap = (() => {
       finish() {
         if (stage.to) { Object.assign(stage, stage.to); stage.to = null; }
         if (upT0 >= 0) this.dawned();
+        fade = fadeTo;
         if (comeT0 >= 0) { came = 1; comeT0 = -1; }
         if (riseT0 >= 0) { rise = riseTo; riseT0 = -1; }
         if (fly) { Object.assign(cam, { ...fly.to, target: fly.to.target.slice() }); fly = null; }
         wake();
       },
       busy: () => !!(stage.to || upT0 >= 0 || comeT0 >= 0 || riseT0 >= 0 || fly),
-      look(name, seconds = 0.9) { want = name; sight = SIGHTS[name]; crownTo = name === "all" ? 1 : opts.keepCrown?.() ? 1 : 0; focusOn = null; close = 0; flyTo(whole(), seconds, inOut); },
-      crown(on) { crownTo = on ? 1 : 0; wake(); },
+      look(name, seconds = 0.9) { want = name; sight = SIGHTS[name]; crownTo = name === "all" ? 1 : 0; focusOn = null; close = 0; flyTo(whole(), seconds, inOut); },
       focus(key) { turning = false; choose(key); focusOn = key; close = 0; settle(0.9); },
       choose, light(keys) { stopWalk(); set(new Set(keys.filter((k) => M.by.has(k))), null); },
+      /** Without a word on it, as a small picture of itself. */
+      mute(on) { mute = on; wake(); },
+      /** Moments to call by name: [[key, words], …]; null, none. */
+      moments(list) { named = list; wake(); },
+      /** One part of the map lit, the rest dim: "me", "people" (and their conversations), "years" (the ring outside, and what is on it), "all". */
+      part(name) {
+        stopWalk();
+        const of = { me: (o) => o.kind === "me", people: (o) => o.kind === "person" || o.kind === "arc", years: (o) => o.kind === "memory" }[name];
+        set(new Set(of ? [...M.by.values()].filter(of).map((o) => o.key) : []), null, [], name);
+      },
       reset() { stopWalk(); focusOn = null; set(new Set(), null); flyTo(whole()); },
       settle,
       rise(on, seconds = 1.5) {
@@ -671,23 +667,13 @@ window.AlibiMap = (() => {
         const next = i + 1 < y.length ? y[i + 1][1] : end;
         return { year: y[i][0], month: Math.floor(clamp((angle - y[i][1]) / (next - y[i][1]), 0, 0.999) * 12) + 1 };
       },
-      angleOf(year) { const i = D.years.findIndex((y) => y[0] === Math.floor(year)), a = D.years[i][1], b = D.years[i + 1]?.[1] ?? TAU - D.gap / 2; return a + (b - a) * (year % 1); },
-      pulse(key) { if (pulse !== key) { pulse = key; pulseT0 = now(); } wake(); },
-      hold(kind) { hand = kind; turned = 0; canvas.style.touchAction = kind ? "none" : "auto"; canvas.style.cursor = ""; if (kind !== "turn") hover(null); },
+      hold(kind) { hand = kind; canvas.style.touchAction = kind ? "none" : "auto"; canvas.style.cursor = ""; if (kind !== "turn") hover(null); },
       turn(on) { turning = on; wake(); },
-      /** Turns it by itself, as a hand would. */
-      spin(by, seconds = 1.6) { turning = false; flyTo({ ...cam, az: cam.az + by }, seconds, inOut); },
       fade(v, now) { fadeTo = v; if (now) fade = v; wake(); },
       where(key) { const o = M.by.get(key); if (!o) return null; if (o.kind === "arc") { const p = o.pts[o.pts.length >> 1]; return p ? { x: p[0] / dpr, y: p[1] / dpr, r: 3 } : null; } return o.sr ? { x: o.sx / dpr, y: o.sy / dpr, r: o.sr / dpr } : null; },
-      /** Where every orb will stand when the map has come, from where the eye is now: for the dots that become it. */
-      spots() {
-        const { f, proj } = eye();
-        return M.orbs.filter((o) => o.kind !== "me").map((o) => { const q = proj(o.p[0], 0, o.p[2]); return { x: q.x / dpr, y: q.y / dpr, r: (f * o.r) / q.depth / dpr, wave: o.wave, turn: o.turn }; });
-      },
-      angleAt, pickAt, names: () => written,
+      pickAt, names: () => written,
       state: (key) => M.by.get(key)?.state,
       eye: () => ({ ...cam, target: cam.target.slice(), rise, came, dpr, drawn }),
-      destroy() { gone = true; cancelAnimationFrame(raf); stopWalk(); canvas.remove(); },
     };
   }
 
