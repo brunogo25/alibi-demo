@@ -9,7 +9,7 @@
 //   map.look("close" | "near" | "people" | "years" | "all") · map.focus(key) · map.reset() · map.rise(on)
 //   map.light(keys) · map.trail(keys, done, each) · map.sweep(angle | null) · map.dateAt(angle)
 //   map.part("me" | "people" | "years" | "all")   one part lit, the rest dim
-//   map.says({ name: [line, …] })   a few words under each name     map.people(on)   the people alone
+//   map.says({ name: [line, …] })   a few words under each name     map.people(on, [names])   the people alone, but these
 //   map.moments([[key, words], …])   a few moments by name     map.mute(on)   no word at all
 //   map.hold("turn" | null)            whether a hand turns it
 //
@@ -181,7 +181,7 @@ window.AlibiMap = (() => {
     let fly = null, inertia = null, turning = false, spinSpeed = TAU / 240;
     let came = 0, comeT0 = -1, fade = 1, fadeTo = 1, ownerUp = 1, upT0 = -1, words = 1, wordsTo = 1, crown = 1, crownTo = 1;
     let chosen = null, threads = [], beam = null, beamShown = 0, walk = null, hovered = null, focusOn = null;
-    let mute = false, named = null, says = null, called = null, inner = false, bright = null;                                       // the part of the map whose words stay lit (`part`)
+    let mute = false, named = null, says = null, called = null, inner = false, without = [], bright = null;                                       // the part of the map whose words stay lit (`part`)
     let written = [];                                       // the people's names of the last frame, and where each lies
     let hand = null, drag = null, pinch = null, raf = 0, last = 0, gone = false, slow = 0, count = 0, drawn = 0;
     const touches = new Map();
@@ -446,7 +446,7 @@ window.AlibiMap = (() => {
         o.at = [x, y, z];
         if (q.depth < NEAR + o.r) { o.sr = 0; continue; }
         o.sx = q.x; o.sy = q.y; o.depth = q.depth; o.sr = ((f * o.r) / q.depth) * o.breath * (o.kind === "me" ? 1 : mixed(0.25, 1, e));
-        o.a = (o.kind === "me" ? 1 : inner && o.kind === "memory" ? 0 : ease(k * 1.6)) * (o.wave === 3 ? crown : 1);
+        o.a = (o.kind === "me" ? 1 : inner && (o.kind === "memory" || without.includes(o.title)) ? 0 : ease(k * 1.6)) * (o.wave === 3 ? crown : 1);
         if (o.a > 0.01 && o.sx > -o.sr * 3 && o.sx < w + o.sr * 3 && o.sy > -o.sr * 3 && o.sy < h + o.sr * 3) seen.push(o); else o.sr = 0;
       }
       // Stems, when it has risen.
@@ -618,7 +618,7 @@ window.AlibiMap = (() => {
       focus(key) { turning = false; choose(key); focusOn = key; close = 0; settle(0.9); },
       choose, light(keys) { stopWalk(); set(new Set(keys.filter((k) => M.by.has(k))), null); },
       /** The people alone, without the years round them. */
-      people(on) { inner = on; wake(); },
+      people(on, but = []) { inner = on; without = but; wake(); },
       /** Without a word on it, as a small picture of itself. */
       mute(on) { mute = on; wake(); },
       /** Under a person's name, a few words: { name: [line, …] }; null, none. */

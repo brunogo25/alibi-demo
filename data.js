@@ -25,7 +25,6 @@ lines: {
 "555":{"app":"Telegram","with":"Hugo Bernard","mine":true,"day":"10 Feb 2023","at":"00:20","text":"Je sais. Après ce projet je ralentis, promis","memory":"se69ea562"},
 "560":{"app":"Telegram","with":"Hugo Bernard","mine":true,"day":"14 Mar 2023","at":"19:30","text":"Je suis rentrée. Je me sens vide. Je n'arrive plus à ouvrir Figma sans avoir mal au ventre","memory":"se69ea562"},
 "562":{"app":"Telegram","with":"Hugo Bernard","mine":true,"day":"16 Mar 2023","at":"13:30","text":"Arrêt maladie. Trois semaines. Burnout","memory":"se69ea562"},
-"12573":{"app":"WhatsApp","with":"Marc Soler","mine":true,"day":"17 Feb 2023","at":"00:52","text":"Aquesta setmana he dormit potser 20 hores en total","memory":"s95543f91"},
 "12676":{"app":"WhatsApp","with":"Mamá","mine":false,"day":"8 Feb 2017","at":"21:37","text":"Estás bien? Hace días que no sé nada","memory":"sa40f5342"},
 "12677":{"app":"WhatsApp","with":"Mamá","mine":true,"day":"8 Feb 2017","at":"21:38","text":"Sí mamá, mucho trabajo. Te llamo el domingo","memory":"sa40f5342"},
 "12680":{"app":"WhatsApp","with":"Mamá","mine":false,"day":"8 Mar 2017","at":"23:00","text":"Estás bien? Hace días que no sé nada","memory":"sa40f5342"},
@@ -42,8 +41,7 @@ lines: {
 "25682":{"app":"X","with":"Marc Soler","mine":true,"day":"21 Mar 2023","at":"01:50","text":"no mucho. no duermo, no me concentro. creo que tengo que parar","memory":"sb2945ba6"},
 "25683":{"app":"X","with":"Marc Soler","mine":false,"day":"21 Mar 2023","at":"01:52","text":"para. lo que haga falta. ¿quieres que vaya este finde?","memory":"sb2945ba6"},
 "25684":{"app":"X","with":"Marc Soler","mine":true,"day":"21 Mar 2023","at":"02:05","text":"gracias. de verdad. Hugo está aquí. pero gracias","memory":"sb2945ba6"},
-"25685":{"app":"X","with":"Marc Soler","mine":true,"day":"17 Jun 2023","at":"23:00","text":"hoy he hecho un cuenco. torcido. es lo mejor que me ha pasado en meses","memory":"sb2945ba6"},
-"25753":{"app":"X","with":"Turó Runners 🏃‍♀️","mine":true,"day":"10 Mar 2024","at":"13:30","text":"Avui 10 km pel canal de l'Ourcq, a 6:20. Més lenta i més feliç","memory":"s7487752b"}
+"25685":{"app":"X","with":"Marc Soler","mine":true,"day":"17 Jun 2023","at":"23:00","text":"hoy he hecho un cuenco. torcido. es lo mejor que me ha pasado en meses","memory":"sb2945ba6"}
 },
 why: {"title":"A crooked bowl is the best thing in months","what":"You wrote \"hoy he hecho un cuenco. torcido. es lo mejor que me ha pasado en meses\": real pleasure in making it, which also points to hard months before.","memory":"sb2945ba6"},
 cards: [

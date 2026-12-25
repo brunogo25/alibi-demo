@@ -1,6 +1,6 @@
 // The walk: one step at a time, forward and back, and what they all share (the title, the button, the ticks, the keys).
 //
-//   → Enter Space   goes on (first, what is still playing gets to its end)      ←   the step before      0 to 7   that step
+//   → Enter Space   goes on (first, what is still playing gets to its end)      ←   the step before      0 to 6   that step
 //   End   the last one      P   hides the button and the frame (for a picture)      Esc   closes what is open
 //   #repeat         opens a step at once          ?words   a small arrow turns a title's other versions
 //
@@ -12,7 +12,7 @@
 "use strict";
 (() => {
   const STEPS = window.STEPS, W = window.WORDS, app = window.ALIBI_APP === true, $ = (id) => document.getElementById(id);
-  const SECONDS = [8, 22, 20, 18, 14, 14, 14, 0];
+  const SECONDS = [8, 18, 22, 20, 14, 14, 0];
   const still = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-width: 760px), (max-aspect-ratio: 1/1)"), editing = new URLSearchParams(location.search).has("words");
   const words = (w) => (app && w.app ? { ...w, ...w.app } : w), frame = words(W.frame);
   const tell = (what) => window.webkit?.messageHandlers?.demo?.postMessage(what);
@@ -24,12 +24,14 @@
   let index = -1;
 
   const d = {
-    app, tell, map: null, dust: null, thing: $("thing"), step: null, words: null, isDone: false, quick: false,
+    app, tell, map: null, thing: $("thing"), step: null, words: null, isDone: false, quick: false,
     get W() { return innerWidth; }, get H() { return innerHeight; }, get wide() { return !narrow.matches; }, get edge() { return innerWidth > 760 ? 44 : 22; }, get calm() { return still.matches; },
     /** Where a step's picture goes: under the words, over the button. */
     room() { const say = $("say").getBoundingClientRect(), x = say.left, y = say.bottom + (d.wide ? Math.min(56, innerHeight * 0.05) : 14); return { x, y, w: innerWidth - 2 * x, h: d.foot() - (d.wide ? 34 : 14) - y }; },
     /** Where the map goes beside the words; on a phone, under them. */
     side() { const x = Math.round(innerWidth * 0.365), y = d.wide ? 84 : $("say").getBoundingClientRect().bottom + 6; return d.wide ? { x, y, w: innerWidth - x - $("say").getBoundingClientRect().left, h: innerHeight - y - 40 } : { x: 0, y, w: innerWidth, h: d.foot() - 10 - y }; },
+    stepWords: (id) => words(W.steps[id]),
+    sayTop: () => $("say").getBoundingClientRect().top,
     foot: () => $("bar").getBoundingClientRect().top,
     dotted,
 
@@ -49,11 +51,11 @@
       return one;
     },
     later(what, ms) { const one = { finish() { if (!running.delete(one)) return; clearTimeout(timer); what(); } }, timer = setTimeout(() => one.finish(), d.calm ? Math.min(ms, 60) : ms); running.add(one); return one; },
-    moving: () => running.size > 0 || d.map.busy() || d.dust.busy(),
+    moving: () => running.size > 0 || d.map.busy(),
     hurry() {
       // What ends may start something else: that ends too, a few times over.
       for (let i = 0; i < 12 && running.size; i++) [...running].forEach((r) => r.finish());
-      d.dust.finish(); d.map.finish();
+      d.map.finish();
       // What the page itself moves gets there too.
       for (const a of document.getAnimations()) if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish();
     },
@@ -117,7 +119,6 @@
     // Only a step from the one before it is a passage; from anywhere else the step is simply there.
     d.quick = quick || to !== index + 1 || d.calm;
     index = to; d.step = step; d.words = words(W.steps[step.id]); d.isDone = false;
-    d.dust.clear();
     document.body.dataset.step = step.id;
     document.body.dataset.lay = step.lay || "full";
     $("thing").replaceChildren();
@@ -166,7 +167,6 @@
     d.map = window.AlibiMap.mount($("map"), window.LUCIA, {
       onPick: (key) => d.step.onPick?.(d, key), onHover: tip,
     });
-    d.dust = window.AlibiDust.mount($("dust"), window.LUCIA.apps);
     go(Math.max(0, at), at > 0);
     addEventListener("hashchange", () => { const i = list.indexOf(location.hash.slice(1)); if (i >= 0 && i !== index) go(i, true); });
   };
@@ -184,7 +184,7 @@
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (index) go(index - 1); }
     else if (e.key === "End") go(STEPS.length - 1);
     else if (e.key === "Home") go(0);
-    else if (/^[0-7]$/.test(e.key)) go(Number(e.key));
+    else if (/^[0-6]$/.test(e.key)) go(Number(e.key));
     else if (e.key === "p" || e.key === "P") document.body.classList.toggle("quiet");
     else if (e.key === "Escape") { if (!d.step.escape?.(d) && app) tell("close"); }
   });

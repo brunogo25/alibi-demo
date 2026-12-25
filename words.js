@@ -1,7 +1,7 @@
 // Every word of the demo. This is the file to edit: save, and the page shows it.
 //
 // Whoever reads it has never heard of Alibi. What Alibi is WORTH comes first and takes most of the walk: what you keep doing, what goes on
-// between you and each person, what makes you happy. Reading your chats is only how it gets there: it is said once, near the end (Bruno,
+// between you and each person. Reading your chats is only how it gets there: it is said once, near the end (Bruno,
 // 25 Dec 2026, of "An AI app that reads your chats": "leer tus chats es lo inicial que tiene que hacer para poder hacer todo el resto que
 // realmente aporta valor"). On every step:
 //   title   what you get. Never how it is made, never an image, never a riddle.
@@ -29,9 +29,16 @@ window.WORDS = {
       line: "Alibi finds what you keep repeating, and shows you the messages where it happened.",
       next: "See an example",
     },
+    repeat: {
+      title: ["See what you repeat with different people.", "See when it happens again."],
+      line: "Alibi put these messages side by side: Lucía and two partners, three years apart.",
+      found: "What Alibi found",
+      says: "Both said work takes you away from them. Both times you said it was the project.",
+      next: "Ask about yourself",
+    },
     proof: {
       title: ["Ask Alibi something about yourself.", "Ask what you never asked anyone."],
-      line: "Another AI only knows what you tell it today. Alibi knows what you said for years.",
+      line: "Another AI only has what you tell it today. Alibi has what you wrote for years.",
       asks: "Lucía asks",
       ask: "What do I do when I’m not OK?",
       other: "Another AI",
@@ -60,29 +67,15 @@ window.WORDS = {
         "Jordi Puig": ["got you", "running"],
       },
       called: { "Mamá": "Mum" },
-      next: "See what she repeats",
-    },
-    repeat: {
-      title: ["See what you repeat with different people.", "See when it happens again."],
-      line: "Two of Lucía’s partners, three years apart.",
-      found: "What Alibi found",
-      says: "Both said work takes you away from them. Both times you said it would change.",
-      next: "See what makes her happy",
-    },
-    felt: {
-      title: ["See what makes you happy and what tires you.", "Know what does you good."],
-      line: "Alibi finds how you felt in your chats, and what you were doing.",
-      happy: "Makes Lucía happy", tired: "Wears Lucía down",
-      gives: [["Making things with clay", 25685], ["Running slowly", 25753]],
-      takes: [["Working at night", 12573], ["Work that never stops", 560]],
+      far: ["Claire Dubois", "Jordi Puig"],
       next: "How does it work?",
     },
     how: {
-      title: ["You connect your apps. Alibi does the rest.", "How it works."],
-      line: "Three steps, and only the first one is yours.",
+      title: ["How it works, in three steps."],
+      line: "You connect your apps once. After that, you only look and ask.",
       apps: ["WhatsApp", "Instagram", "Telegram", "Spotify", "and more"],
       steps: [
-        ["Connect", "On your Mac, sign in to your chats. Add your data from other apps."],
+        ["Connect", "On your Mac, sign in to WhatsApp, Instagram and others. Add files from other apps."],
         ["Alibi looks", "It finds your people, how you felt and what keeps happening."],
         ["You ask", "Ask it anything, or open a person. The messages are always there."],
       ],
@@ -104,8 +97,8 @@ window.WORDS = {
       line: "Click a person to see what Alibi found, or ask a question.",
       key: "The colours are how it felt: •joy, •love, •sadness, •anger, •fear.",
       small: "Lucía is not real, and her answers were written for this demo. In your own Alibi, you see your own life.",
-      tries: "Try", try: ["Mamá", "Hugo Bernard", "Tomás Ruiz"],
-      flat: "See it from above", risen: "See it in 3D", play: "Play the years", stop: "Stop", ask: "Ask a question", more: "Ask another question", asks: "Ask a question about Lucía’s life.",
+      tries: "Try", try: ["Hugo Bernard", "Tomás Ruiz", "Inès Martin"],
+      flat: "See it from above", risen: "See it in 3D", play: "See her years", stop: "Stop", ask: "Ask a question", more: "Ask another question", asks: "Ask a question about Lucía’s life.",
       app: { map: "Open my map", fiction: "Explore her life", fictionNote: "Alibi opens again on her life." },
       questions: [
         { ask: "What do I do when I’m not OK?",
@@ -140,7 +133,6 @@ window.WORDS = {
     555: "I know. After this project I’ll slow down, promise",
     560: "I’m home. I feel empty. I can’t open Figma any more without my stomach hurting",
     562: "Sick leave. Three weeks. Burnout",
-    12573: "This week I’ve slept maybe 20 hours in total",
     12676: "Are you OK? I haven’t heard from you in days",
     12677: "Yes mum, lots of work. I’ll call you on Sunday",
     12680: "Are you OK? I haven’t heard from you in days",
@@ -158,6 +150,5 @@ window.WORDS = {
     25683: "stop. whatever it takes. do you want me to come this weekend?",
     25684: "thank you. really. Hugo is here. but thank you",
     25685: "today I made a bowl. not straight at all. it’s the best thing that’s happened to me in months",
-    25753: "10 km by the canal today, 6:20 a km. Slower and happier",
   },
 };
