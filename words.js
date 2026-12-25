@@ -24,7 +24,7 @@ window.WORDS = {
   steps: {
     hello: {
       title: ["An AI app that reads your chats.", "Ask questions about your own life."],
-      line: "It runs on your Mac. Ask it what happened, who was there, how you felt.",
+      line: "For Mac. Ask it what happened, who was there and how you felt.",
       next: "See an example",
     },
     proof: {
