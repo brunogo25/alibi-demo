@@ -6,9 +6,10 @@
 //   const map = AlibiMap.mount(element, window.LUCIA, { onPick, onHover })
 //   map.stage({x, y, w, h})        the part of the page the dial stands in; it glides there
 //   map.alone(px) · map.arrive()   the owner's orb alone, that large · everyone comes out of it, in four waves
-//   map.look("near" | "people" | "years" | "all") · map.focus(key) · map.reset() · map.rise(on)
+//   map.look("close" | "near" | "people" | "years" | "all") · map.focus(key) · map.reset() · map.rise(on)
 //   map.light(keys) · map.trail(keys, done, each) · map.sweep(angle | null) · map.dateAt(angle)
 //   map.part("me" | "people" | "years" | "all")   one part lit, the rest dim
+//   map.says({ name: [line, …] })   a few words under each name     map.people(on)   the people alone
 //   map.moments([[key, words], …])   a few moments by name     map.mute(on)   no word at all
 //   map.hold("turn" | null)            whether a hand turns it
 //
@@ -180,7 +181,7 @@ window.AlibiMap = (() => {
     let fly = null, inertia = null, turning = false, spinSpeed = TAU / 240;
     let came = 0, comeT0 = -1, fade = 1, fadeTo = 1, ownerUp = 1, upT0 = -1, words = 1, wordsTo = 1, crown = 1, crownTo = 1;
     let chosen = null, threads = [], beam = null, beamShown = 0, walk = null, hovered = null, focusOn = null;
-    let mute = false, named = null, bright = null;                                       // the part of the map whose words stay lit (`part`)
+    let mute = false, named = null, says = null, called = null, inner = false, bright = null;                                       // the part of the map whose words stay lit (`part`)
     let written = [];                                       // the people's names of the last frame, and where each lies
     let hand = null, drag = null, pinch = null, raf = 0, last = 0, gone = false, slow = 0, count = 0, drawn = 0;
     const touches = new Map();
@@ -404,9 +405,9 @@ window.AlibiMap = (() => {
         for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n, q = proj(c[0] + r * Math.sin(a), c[1], c[2] - r * Math.cos(a)); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
         ctx.lineWidth = width; ctx.strokeStyle = grey(white, alpha * fade); ctx.stroke();
       };
-      const w0 = ease(waveOf(0, 0.2)), w2 = ease(waveOf(2, 0.4)), w3 = ease(waveOf(3, 0.4)) * crown;
-      for (const r of D.circles) ring(r * mixed(0.6, 1, w0), 0, TAU, 1, 0.16 * w0);
-      ring(D.peopleEdge + 0.55, 0, TAU, 1, 0.1 * w0);
+      const w0 = ease(waveOf(0, 0.2)), w2 = inner ? 0 : ease(waveOf(2, 0.4)), w3 = ease(waveOf(3, 0.4)) * crown;
+      for (const r of inner ? D.circles.slice(0, 2) : D.circles) ring(r * mixed(0.6, 1, w0), 0, TAU, 1, 0.16 * w0);
+      if (!inner) ring(D.peopleEdge + 0.55, 0, TAU, 1, 0.1 * w0);
       // The years draw themselves, clockwise.
       for (const k of D.tracks) ring(k.radius, k.start, mixed(k.start, k.end, waveOf(2, 0)), 1, 0.42 * w2, Math.max(hair, (f * 0.03) / away));
       ring(D.chapterRadius, 0, TAU, 1, 0.13 * w3); ring(D.crownInner - 0.3, 0, TAU, 1, 0.11 * w3);
@@ -445,7 +446,7 @@ window.AlibiMap = (() => {
         o.at = [x, y, z];
         if (q.depth < NEAR + o.r) { o.sr = 0; continue; }
         o.sx = q.x; o.sy = q.y; o.depth = q.depth; o.sr = ((f * o.r) / q.depth) * o.breath * (o.kind === "me" ? 1 : mixed(0.25, 1, e));
-        o.a = (o.kind === "me" ? 1 : ease(k * 1.6)) * (o.wave === 3 ? crown : 1);
+        o.a = (o.kind === "me" ? 1 : inner && o.kind === "memory" ? 0 : ease(k * 1.6)) * (o.wave === 3 ? crown : 1);
         if (o.a > 0.01 && o.sx > -o.sr * 3 && o.sx < w + o.sr * 3 && o.sy > -o.sr * 3 && o.sy < h + o.sr * 3) seen.push(o); else o.sr = 0;
       }
       // Stems, when it has risen.
@@ -526,7 +527,10 @@ window.AlibiMap = (() => {
         if ("letterSpacing" in ctx) ctx.letterSpacing = spaced ? `${(px * 0.14).toFixed(1)}px` : "0px";
         const dim = own ? (own.state === "dark" ? words : 1) : spaced ? clamp((words - 0.32) / 0.68, 0, 1) : bright === "years" ? 1 : words;
         ctx.fillStyle = grey(person ? 0.97 : spaced ? 0.78 : 0.6, a * fade * dim * keep(q.depth));
-        const text = short ? l.text.split(" ")[0] : l.text, wide = ctx.measureText(text).width;
+        const text = called?.[l.text] ?? (short || says ? l.text.split(" ")[0] : l.text), under = person && says?.[l.text], full = ctx.font;
+        let wide = ctx.measureText(text).width;
+        const name = wide, small2 = `400 ${(px * 0.92).toFixed(1)}px ${SANS}`, rows = under ? [].concat(under) : [];
+        if (rows.length) { ctx.font = small2; wide = Math.max(wide, ...rows.map((r) => ctx.measureText(r).width)); ctx.font = full; }
         ctx.textAlign = "left";
         if (!person) {
           // Outside the dial whichever way it is turned: centred over and under it, beside it at the sides. Cut by the page's edge, it is not written.
@@ -537,10 +541,10 @@ window.AlibiMap = (() => {
           continue;
         }
         // A name stands by its orb as the eye sees it, whichever way the map is turned: where the Mac has it, else under, over or beside.
-        const out = ((own.arcs ? own.reach + 0.1 : own.r * 1.45) * f) / own.depth + 3 * dpr, tall = px * 0.36, places = [
-          [own.sx - wide / 2, own.sy + out * flat + px * 0.8], [own.sx + out, own.sy], [own.sx - out - wide, own.sy], [own.sx - wide / 2, own.sy - out * flat - px * 0.8]];
+        const out = ((own.arcs ? own.reach + 0.1 : own.r * 1.45) * f) / own.depth + 3 * dpr, tall = px * 0.36, more = rows.length * px * 1.22, places = [
+          [own.sx - wide / 2, own.sy + out * flat + px * 0.8], [own.sx + out, own.sy - more / 2], [own.sx - out - wide, own.sy - more / 2], [own.sx - wide / 2, own.sy - out * flat - px * 0.8 - more]];
         const first = l.align > 0 ? 1 : l.align < 0 ? 2 : 0, tries = [first, own.slot ?? first, 0, 1, 2, 3];
-        const box = (i) => [places[i][0] - 2 * dpr, places[i][1] - tall - dpr, places[i][0] + wide + 2 * dpr, places[i][1] + tall + dpr];
+        const box = (i) => [places[i][0] - 2 * dpr, places[i][1] - tall - dpr, places[i][0] + wide + 2 * dpr, places[i][1] + tall + more + dpr];
         // From the orb to the end of its name: nobody stands between the two.
         const reach = (i) => { const b = box(i); return i === 1 ? [own.sx, b[1], b[2], b[3]] : i === 2 ? [b[0], b[1], own.sx, b[3]] : b; };
         const clear = (b, list) => !list.some((k) => k[4] !== own && b[0] < k[2] && k[0] < b[2] && b[1] < k[3] && k[1] < b[3]);
@@ -550,7 +554,10 @@ window.AlibiMap = (() => {
         const b = box(i);
         taken.push(b);
         written.push({ text, box: b.map((v) => v / dpr) });
-        ctx.fillText(text, places[i][0], places[i][1] + tall);
+        // Under the orb its words are centred, at its left they end by it.
+        const at = (w) => places[i][0] + (i === 1 ? 0 : i === 2 ? wide - w : (wide - w) / 2);
+        ctx.fillText(text, at(name), places[i][1] + tall);
+        if (rows.length) { ctx.font = small2; ctx.fillStyle = grey(0.74, a * fade * dim); rows.forEach((r, n) => ctx.fillText(r, at(ctx.measureText(r).width), places[i][1] + tall + (n + 1) * px * 1.22)); }
       }
       if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
       moments(f);
@@ -578,7 +585,7 @@ window.AlibiMap = (() => {
     new ResizeObserver(() => size()).observe(root);
     size();
     const timed = [...M.orbs.filter((o) => o.kind === "memory" && o.dated)];
-    const SIGHTS = { near: D.peopleEdge + 0.7, people: D.timeOuter + 1.7, years: D.timeOuter + 2.4, all: D.reach + 0.5 };
+    const SIGHTS = { close: D.circles[1] + 1.35, near: D.peopleEdge + 0.7, people: D.timeOuter + 1.7, years: D.timeOuter + 2.4, all: D.reach + 0.5 };
 
     return {
       paint: Paint, by: M.by, ties: M.ties,
@@ -610,8 +617,12 @@ window.AlibiMap = (() => {
       look(name, seconds = 0.9) { want = name; sight = SIGHTS[name]; crownTo = name === "all" ? 1 : 0; focusOn = null; close = 0; flyTo(whole(), seconds, inOut); },
       focus(key) { turning = false; choose(key); focusOn = key; close = 0; settle(0.9); },
       choose, light(keys) { stopWalk(); set(new Set(keys.filter((k) => M.by.has(k))), null); },
+      /** The people alone, without the years round them. */
+      people(on) { inner = on; wake(); },
       /** Without a word on it, as a small picture of itself. */
       mute(on) { mute = on; wake(); },
+      /** Under a person's name, a few words: { name: [line, …] }; null, none. */
+      says(what, names = null) { says = what; called = names; for (const o of M.people.values()) o.slot = undefined; wake(); },
       /** Moments to call by name: [[key, words], …]; null, none. */
       moments(list) { named = list; wake(); },
       /** One part of the map lit, the rest dim: "me", "people" (and their conversations), "years" (the ring outside, and what is on it), "all". */

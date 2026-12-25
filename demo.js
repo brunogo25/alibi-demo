@@ -1,8 +1,8 @@
 // The walk: one step at a time, forward and back, and what they all share (the title, the button, the ticks, the keys).
 //
-//   → Enter Space   goes on (first, what is still playing gets to its end)      ←   the step before      0 to 9   that step
+//   → Enter Space   goes on (first, what is still playing gets to its end)      ←   the step before      0 to 7   that step
 //   End   the last one      P   hides the button and the frame (for a picture)      Esc   closes what is open
-//   #habit          opens a step at once          ?words   a small arrow turns a title's other versions
+//   #repeat         opens a step at once          ?words   a small arrow turns a title's other versions
 //
 // Everything on a step plays by itself: nobody has to find what to click. Whatever moves was started by `tween` or `later`: a click
 // in the middle takes it all to its end, so nothing waits and nothing queues.
@@ -12,7 +12,7 @@
 "use strict";
 (() => {
   const STEPS = window.STEPS, W = window.WORDS, app = window.ALIBI_APP === true, $ = (id) => document.getElementById(id);
-  const SECONDS = [7, 18, 12, 12, 14, 20, 14, 14, 14, 0];
+  const SECONDS = [8, 22, 20, 18, 14, 14, 14, 0];
   const still = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-width: 760px), (max-aspect-ratio: 1/1)"), editing = new URLSearchParams(location.search).has("words");
   const words = (w) => (app && w.app ? { ...w, ...w.app } : w), frame = words(W.frame);
   const tell = (what) => window.webkit?.messageHandlers?.demo?.postMessage(what);
@@ -184,7 +184,7 @@
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (index) go(index - 1); }
     else if (e.key === "End") go(STEPS.length - 1);
     else if (e.key === "Home") go(0);
-    else if (/^[0-9]$/.test(e.key)) go(Number(e.key));
+    else if (/^[0-7]$/.test(e.key)) go(Number(e.key));
     else if (e.key === "p" || e.key === "P") document.body.classList.toggle("quiet");
     else if (e.key === "Escape") { if (!d.step.escape?.(d) && app) tell("close"); }
   });

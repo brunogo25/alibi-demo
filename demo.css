@@ -103,10 +103,10 @@ body[data-step="hello"] #back, body[data-step="hello"] #who { display: none; }
 .board path { fill: none; stroke: rgba(255, 255, 255, 0.6); stroke-width: 1.4; }
 .board path.joy { stroke: #ffc93c; }
 /* What has not come yet keeps its place. */
-.ask, .other, .ours, .from, .how > section, .read .found li, .habit .nights li, .habit .found, .half, .legend li, .facts li { opacity: 0; transform: translateY(14px); transition: opacity 0.5s, transform 0.7s var(--go); }
-.on.ask, .on.other, .on.ours, .on.from, .how > section.on, .read .found li.on, .habit .nights li.on, .habit .found.on, .half.on, .legend li.on, .facts li.on { opacity: 1; transform: none; }
+.ask, .other, .ours, .from, .how > section, .both section, .both li, .habit .nights li, .habit .found, .half, .facts li { opacity: 0; transform: translateY(14px); transition: opacity 0.5s, transform 0.7s var(--go); }
+.on.ask, .on.other, .on.ours, .on.from, .how > section.on, .both section.on, .both li.on, .habit .nights li.on, .habit .found.on, .half.on, .facts li.on { opacity: 1; transform: none; }
 /* A thread ends on these: they only fade in, and do not move. */
-.read .found li, .habit .found { transform: none; }
+.habit .found { transform: none; }
 /* A message, as every chat shows one: hers white, theirs grey. */
 p.mine, p.theirs { width: fit-content; max-width: 100%; padding: 12px 18px 13px; border-radius: 22px; font-size: clamp(18px, 1.5vw, 22px); line-height: 1.36; text-wrap: pretty; }
 p.mine { background: #fff; color: #000; border-bottom-right-radius: 6px; }
@@ -123,6 +123,7 @@ p.theirs { background: #2a2a2c; border-bottom-left-radius: 6px; }
 .proof .word.on { opacity: 1; }
 .proof .from { grid-column: 2; }
 .proof .from ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 12px; }
+.proof .from li p + p { margin-top: 6px; }
 .proof .from li p { font-size: 16px; line-height: 1.36; padding: 9px 14px 10px; border-radius: 18px; border-bottom-right-radius: 5px; }
 .proof .from li p.theirs { border-radius: 18px; border-bottom-left-radius: 5px; }
 .proof .from li small { font-size: 14px; margin-bottom: 6px; }
@@ -130,70 +131,44 @@ p.theirs { background: #2a2a2c; border-bottom-left-radius: 6px; }
 /* ── how it works */
 .how { grid-template-columns: repeat(3, 1fr); column-gap: clamp(36px, 4vw, 64px); }
 .how .picture { height: clamp(170px, 30vh, 290px); display: flex; align-items: flex-end; padding-bottom: 22px; color: rgba(255, 255, 255, 0.72); font-size: 19px; line-height: 1.62; }
-.how .notes li { display: grid; grid-template-columns: 78px 1fr; align-items: baseline; }
-.how .notes span { color: #fff; }
+.how .talk p { font-size: 17px; }
+.how .talk p + p { margin-top: 9px; }
+.how .talk p.mine { color: #000; }
 .how .little { align-self: stretch; width: 100%; }
 .how section + section::before { content: "→"; position: absolute; left: calc(clamp(36px, 4vw, 64px) * -0.5); top: calc(clamp(170px, 30vh, 290px) + 14px); translate: -50% 0; font-size: 24px; opacity: 0.6; }
 .how section { position: relative; }
 .how h2 { border-top: 1px solid rgba(255, 255, 255, 0.34); padding-top: 18px; }
 .how h2 b { font: inherit; opacity: 0.55; margin-right: 0.42em; }
-.how p { font-size: 20px; line-height: 1.42; margin-top: 8px; color: rgba(255, 255, 255, 0.82); text-wrap: pretty; }
+.how section > p { font-size: 20px; line-height: 1.42; margin-top: 8px; color: rgba(255, 255, 255, 0.82); text-wrap: pretty; }
 
-/* ── 1, add */
-.add { grid-template-columns: 7fr 5fr; column-gap: clamp(48px, 7vw, 120px); align-items: center; }
-.add .apps { columns: 2; column-gap: 30px; }
-.add .apps li { display: grid; grid-template-columns: 44px auto 1fr; align-items: baseline; break-inside: avoid; padding: clamp(6px, 1.05vh, 10px) 0; font-size: 19px; transition: opacity 0.6s; }
-.add .apps li i { width: 32px; height: 14px; }
-.add .apps b { font-weight: 500; }
-.add .apps small { margin-left: 12px; font-size: 16px; }
-.add .apps li i { position: relative; }
-.add .apps li i::after { content: ""; position: absolute; left: 9px; top: -3px; width: 6px; height: 12px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(42deg); opacity: 0; transition: opacity 0.4s; }
-.add .apps li.on i::after { opacity: 1; }
-.laptop { width: 100%; max-width: 500px; justify-self: end; padding: 0 5%; }
-.laptop .screen { border: 2px solid rgba(255, 255, 255, 0.78); border-radius: 16px 16px 0 0; border-bottom: 0; aspect-ratio: 16 / 10.4; display: grid; align-content: center; justify-items: center; }
-.laptop .screen > small { font-size: 18px; }
-.laptop h2 { margin-top: 4px; font-variant-numeric: tabular-nums; }
-.laptop h2 b { font-weight: inherit; }
-.laptop .foot { height: 13px; margin: 0 -5.5%; border-radius: 3px 3px 14px 14px; background: rgba(255, 255, 255, 0.86); }
-
-/* ── 2, read */
-.read { grid-template-columns: 6fr 5fr; column-gap: clamp(80px, 12vw, 190px); align-items: center; }
-.chat { position: relative; z-index: 1; }   /* the threads go behind it */
-.chat header { margin: 14px 0 20px; line-height: 1.7; font-size: 17px; color: rgba(255, 255, 255, 0.72); }
-.chat p.mine { margin-left: auto; }
-.chat p + p { margin-top: 12px; }
-mark { background: none; color: inherit; border-radius: 0.22em; transition: background 0.5s, box-shadow 0.5s; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.chat mark.who { margin-left: 6px; font-size: 24px; font-weight: 600; color: #fff; }
-.chat header mark.on { background: rgba(255, 255, 255, 0.24); box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.24); }
-.chat mark.what.on { background: #dcdcdc; box-shadow: 0 0 0 3px #dcdcdc; }
-.chat mark.feeling.on { background: #ffd25a; box-shadow: 0 0 0 3px #ffd25a; }
-.read .found ul { margin-top: 8px; }
-.read .found li { padding: 13px 0 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.2); display: grid; grid-template-columns: 110px 1fr; align-items: baseline; }
-.read .found li:last-child { border: 0; }
-.read .found b { font: 500 clamp(23px, 2.05vw, 31px)/1.2 var(--serif); letter-spacing: -0.012em; }
-
-/* ── 3, see: Alibi's window, the map in it, and what each part is */
+/* ── her people: Alibi's window, the map in it, and one of them at the left */
 .window { position: absolute; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 13px; pointer-events: none !important; }
 .window .tabs { height: 42px; display: flex; align-items: center; gap: 22px; padding: 0 18px; font-size: 14px; color: rgba(255, 255, 255, 0.5); border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
 .window .tabs i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); margin-right: -14px; }
 .window .tabs i + b, .window .tabs i + span { margin-left: 22px; }
 .window .tabs b { color: #fff; font-weight: 600; }
-.window p { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font-size: 16px; color: rgba(255, 255, 255, 0.72); }
-#more .legend, #more .facts { color: #fff; margin-top: 6px; }
-.legend li { padding: 12px 0 13px; border-top: 1px solid rgba(255, 255, 255, 0.2); font-size: 18px; line-height: 1.42; color: rgba(255, 255, 255, 0.78); text-wrap: pretty; }
-.legend b { display: block; color: #fff; font-weight: 600; }
+#more .facts { color: #fff; margin-top: 6px; }
 #more .example { font-size: 18px; font-weight: 600; color: #fff; }
-.facts li { padding: 10px 0 11px; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.facts li { padding: 12px 0; }
+.facts p + p { margin-top: 8px; }
+.facts .day { display: inline-block; font-size: 15px; margin-right: 16px; color: rgba(255, 255, 255, 0.86); }
 .facts small { display: block; font-size: 15px; color: rgba(255, 255, 255, 0.6); }
 .facts b { font-weight: 500; font-size: 19px; line-height: 1.36; }
 
-/* ── a habit */
+/* ── how it felt */
+.both { grid-template-columns: 1fr 1fr; column-gap: clamp(48px, 6vw, 100px); align-items: start; }
+.both h3 { border-bottom: 1px solid rgba(255, 255, 255, 0.34); padding-bottom: 14px; }
+.both li { margin-top: 24px; }
+.both li h2 { font-size: clamp(22px, 1.9vw, 29px); }
+.both li small { margin: 2px 0 9px; }
+
+/* ── what repeats */
 .habit { grid-template-columns: 1fr 1fr; column-gap: clamp(90px, 13vw, 210px); align-items: center; }
-.habit .nights li { margin-top: 22px; }
+.habit .nights li { margin-top: 30px; }
+.habit .nights p + p { margin-top: 7px; }
+.habit .nights p.mine { margin-left: 34px; }
 .habit .nights li:first-child { margin-top: 14px; }
 .habit .nights small { margin-bottom: 7px; }
-.habit .nights small b { font-weight: 400; transition: color 0.5s; }
-.habit .nights small.on b { color: #fff; font-weight: 600; }
 .habit .found h2 { font-size: clamp(28px, 2.9vw, 44px); margin-top: 8px; }
 
 /* ── privacy */
@@ -296,29 +271,21 @@ body.reading #say *, body.asking #say * { pointer-events: none; }
   .how { grid-template-columns: 1fr; row-gap: 22px; align-content: start; }
   .how .picture, .how section + section::before { display: none; }
   .how h2 { padding-top: 12px; }
-  .how p { font-size: 17px; margin-top: 3px; }
-  .add { grid-template-columns: 1fr; row-gap: 18px; }
-  .add .apps { column-gap: 12px; }
-  .add .apps li { grid-template-columns: 26px 1fr; font-size: 15px; padding: 3px 0; }
-  .add .apps li i { width: 20px; }
-  .add .apps li i::after { left: 5px; }
-  .add .apps small { grid-column: 2; margin: 0; font-size: 12.5px; line-height: 1.2; }
-  .laptop { justify-self: center; max-width: 280px; }
-  .laptop .screen { border-radius: 11px 11px 0 0; aspect-ratio: 16 / 7; }
-  .laptop .screen > small { font-size: 14px; }
-  .laptop .foot { height: 8px; }
-  .read { grid-template-columns: 1fr; row-gap: 20px; }
-  .chat header { margin: 6px 0 10px; font-size: 14px; }
-  .chat mark.who { font-size: 18px; }
-  .chat p + p { margin-top: 7px; }
-  .read .found ul { margin-top: 2px; }
-  .read .found li { padding: 6px 0 7px; grid-template-columns: 78px 1fr; }
-  .read .found b { font-size: 20px; }
-  .legend li { padding: 6px 0; font-size: 15px; line-height: 1.34; display: grid; grid-template-columns: 62px 1fr; }
-  #more .example { font-size: 15px; }
-  .facts li { padding: 4px 0 5px; display: grid; grid-template-columns: 112px 1fr; align-items: baseline; }
+  .how section > p { font-size: 17px; margin-top: 3px; }
+    #more .example { font-size: 15px; }
+  .facts li { padding: 5px 0; }
+  .facts p { font-size: 14.5px; padding: 6px 12px 7px; }
+  .facts p + p { margin-top: 4px; }
+  .facts .day { font-size: 13px; margin-right: 10px; }
   .facts small { font-size: 13px; }
   .facts b { font-size: 15.5px; line-height: 1.3; }
+  body[data-step="proof"] #line { display: none; }
+  .both { grid-template-columns: 1fr; row-gap: 18px; }
+  .both h3 { padding-bottom: 6px; }
+  .both li { margin-top: 10px; }
+  .both li h2 { font-size: 19px; }
+  .both li small { display: none; }
+  .both li p { margin-top: 4px; font-size: 15px; }
   .habit { grid-template-columns: 1fr; row-gap: 20px; }
   .habit .nights li, .habit .nights li:first-child { margin-top: 10px; }
   .habit .nights small { margin-bottom: 3px; }
@@ -343,7 +310,6 @@ body.reading #say *, body.asking #say * { pointer-events: none; }
   #more .key { margin-top: 6px; font-size: 14px; }
   #more .small { margin-top: 6px; font-size: 12.5px; max-width: none; }
   .flying p { font-size: 14.5px; padding: 7px 12px 8px; border-radius: 16px; }
-  body[data-step="map"] #line, body[data-step="proof"] #line { display: none; }
   #tools { right: var(--edge); left: var(--edge); bottom: calc(92px + env(safe-area-inset-bottom)); font-size: 15px; }
   body.reading #tools { display: none !important; }
   #card { left: 0; right: 0; bottom: 0; top: auto; width: auto; padding: 22px var(--edge) calc(26px + env(safe-area-inset-bottom)); background: #000; border-top: 1px solid rgba(255, 255, 255, 0.2); z-index: 7; }
@@ -364,16 +330,9 @@ body.reading #say *, body.asking #say * { pointer-events: none; }
   .proof .ask h2 { font-size: 19px; }
   .proof .big { font-size: 15px; line-height: 1.36; }
   .proof .from li p { font-size: 13px; }
+  .proof .from li:first-child, .both li:nth-child(2) { display: none; }
   .how { row-gap: 14px; }
-  .add { row-gap: 14px; }
-  .add .apps li { padding: 3px 0; font-size: 13.5px; grid-template-columns: 19px auto 1fr; }
-  .add .apps li i { width: 12px; }
-  .add .apps li i::after { left: 3px; width: 5px; height: 10px; top: -1px; }
-  .add .apps small { grid-column: 3; margin-left: 5px; font-size: 10.5px; white-space: nowrap; }
-  .read { row-gap: 14px; }
-  .chat p.theirs { display: none; }
-  .legend li { padding: 4px 0; font-size: 14px; }
-  .facts b { font-size: 14.5px; }
+    .facts b { font-size: 14.5px; }
   .habit { row-gap: 12px; }
   .habit .found h2 { font-size: 21px; margin-top: 2px; }
   .names { row-gap: 22px; }
@@ -392,8 +351,6 @@ body.reading #say *, body.asking #say * { pointer-events: none; }
   .board h2, .habit .found h2, .proof .ask h2 { font-size: 31px; }
   p.mine, p.theirs { font-size: 21px; }
   .board small, .legend li, .facts b { font-size: 18px; }
-  .laptop { max-width: 380px; }
-  .add .apps li { font-size: 17px; }
   .answer h3, .asked button { font-size: 31px; }
   .answer p, .source p { font-size: 21px; }
 }
@@ -408,11 +365,13 @@ body.reading #say *, body.asking #say * { pointer-events: none; }
   #line { margin-top: 11px; font-size: 18px; }
   body[data-step="hello"] #say { bottom: 136px; top: auto; }
   body[data-step="hello"] #bar { bottom: 50px; }
-  .proof { row-gap: 16px; }
-  .legend li { padding: 9px 0; font-size: 16px; }
-  .facts li { padding: 8px 0 9px; display: grid; grid-template-columns: 118px 1fr; column-gap: 12px; align-items: baseline; }
+  .proof { row-gap: 12px; }
+  .proof .big { font-size: 19px; margin-top: 6px; }
+  .proof .other, .proof .ours { padding-top: 12px; }
+  .proof .from li p { font-size: 15px; padding: 7px 12px 8px; }
+  body[data-step="people"] #line { display: none; }
+    .facts li { padding: 8px 0; }
   .facts b { font-size: 17px; }
-  .read .found li { padding: 9px 0 10px; }
   .habit .nights li { margin-top: 14px; }
   .half .note { margin-top: 14px; font-size: 16px; }
   .half .sent { margin-top: 12px; }
