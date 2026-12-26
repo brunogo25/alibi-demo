@@ -208,7 +208,8 @@ window.WORDS = {
       far: ["Claire Dubois", "Jordi Puig"],
       tries: "Try", try: ["Hugo Bernard", "Tomás Ruiz", "Inès Martin"],
       flat: "See it from above", risen: "See it in 3D", play: "See her years", stop: "Stop", ask: "Ask a question", more: "Ask another question", asks: "Ask a question about Lucía’s life.",
-      app: { map: "Open my map", fiction: "Explore her life", fictionNote: "Alibi opens again on her life." },
+      next: "Finish",
+      app: { fiction: "Explore her life", fictionNote: "Alibi opens again on her life." },
       questions: [
         { ask: "What do I do when I’m not OK?",
           answer: "You say you are fine. When your mum asked, you said it was a lot of work [12718]. She heard about your sick leave from your sister [12783]; you had not wanted to worry her [12784]. With Marc, at 1:50 a.m., you said it [25682]." },
@@ -231,6 +232,14 @@ window.WORDS = {
         2025: "Paris starts to feel like home.",
         2026: "She becomes lead designer and makes room for pottery.",
       },
+    },
+    // The last: all that comes out of one's own life, by its name in the list at the top, and a few words on each.
+    end: {
+      title: ["Now, your own life.", "Your life is next."],
+      line: "Connect your apps once, and all of this is about you.",
+      you: "You",
+      gives: { map: "your whole life", people: "what is between you", you: "what you repeat", talk: "ask anything", chats: "all in one place", diary: "how your day went", year: "look back", apps: "made by asking", phone: "with you" },
+      app: { map: "Open my map" },
     },
   },
 

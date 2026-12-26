@@ -74,6 +74,21 @@ window.SCENES = (() => {
     return { box, light: (list) => { apps.forEach((o) => o.all.forEach((e) => e.classList.toggle("lit", !list || list.includes(o.name)))); } };
   }
 
+  /** What comes out of her own orb, or of whoever looks: `list`: [[id, name, words], …]; `go(id)` when one is clicked. */
+  function gives(name, list, go) {
+    const lines = svg("svg", { viewBox: "-50 -50 100 100", preserveAspectRatio: "none" }), box = el("div.flow.out", lines, hers(), el("strong", name));
+    const all = list.map(([id, title, says], i) => {
+      const a = (i / list.length) * TAU - TAU / 4, x = 39 * Math.cos(a), y = 42 * Math.sin(a), line = svg("line", { x1: x * 0.3, y1: y * 0.3, x2: x * 0.8, y2: y * 0.84 }), dots = [0, 1, 2].map((n) => { const s = el("i"); s.style.animationDelay = `${-(n * 0.9 + (i * 0.37) % 0.9)}s`; return s; });
+      const e = el("button.app", el("b", title), el("small", says));
+      e.onclick = () => go(id);
+      for (const o of [e, ...dots]) { o.style.setProperty("--x", x.toFixed(2)); o.style.setProperty("--y", y.toFixed(2)); }
+      lines.append(line);
+      box.append(e, ...dots);
+      return () => [e, line, ...dots].forEach((o) => o.classList.add("lit"));
+    });
+    return { box, all };
+  }
+
   const CHATS = ["WhatsApp", "Instagram", "Telegram", "Facebook", "Snapchat"];
 
   const S = {
@@ -172,5 +187,5 @@ window.SCENES = (() => {
     },
   };
 
-  return { S, el, svg, on, orb, hers, person, feeling, flow, said, english, long, first, CHATS };
+  return { S, el, svg, on, orb, hers, person, feeling, flow, gives, said, english, long, first, CHATS };
 })();

@@ -1,9 +1,10 @@
 // The walk: one step at a time, forward and back, and what they all share (the title, the button, the ticks, the keys).
 //
-//   → Enter Space   goes on (first, what is still playing gets to its end)      ←   the step before      0 to 9   that step
+//   → Enter Space   goes on      ←   the step before      0 to 9   that step
 //   End   the last one      P   hides the button and the frame (for a picture)      Esc   closes what is open
 //   #talk           opens a step at once          ?words   a small arrow turns a title's other versions
 //
+// The button fills as a step is told, and its arrow moves when all of it has been: then one can go on without missing a thing.
 // The list at the top is everything Alibi does, always in sight: a word there opens it.
 // Everything on a step plays by itself: nobody has to find what to click. Whatever moves was started by `tween` or `later`: a click
 // in the middle takes it all to its end, so nothing waits and nothing queues.
@@ -21,7 +22,7 @@
   const dotted = (t) => t.split(/(•\w+)/).map((p) => { if (p[0] !== "•") return p; const s = document.createElement("span"); s.className = "felt " + p.slice(1).toLowerCase(); s.textContent = p.slice(1); return s; });
   const finger = matchMedia("(hover: none)"), said = (t) => (finger.matches ? t.replace(/\bClick\b/g, "Tap").replace(/\bclick\b/g, "tap") : t);
   const running = new Set();
-  let index = -1;
+  let index = -1, over = null, timed = false;
 
   const d = {
     app, tell, map: null, thing: $("thing"), step: null, words: null, isDone: false, quick: false,
@@ -34,6 +35,8 @@
     sayTop: () => $("say").getBoundingClientRect().top,
     foot: () => $("bar").getBoundingClientRect().top,
     dotted,
+    /** To a step, by its name. */
+    go: (id) => go(STEPS.findIndex((s) => s.id === id), true),
 
     // ── what moves
     tween(seconds, each, end, wait = 0) {
@@ -50,7 +53,18 @@
       requestAnimationFrame(tick);
       return one;
     },
-    later(what, ms) { const one = { finish() { if (!running.delete(one)) return; clearTimeout(timer); what(); }, cancel() { running.delete(one); clearTimeout(timer); } }, timer = setTimeout(() => one.finish(), d.calm ? Math.min(ms, 60) : ms); running.add(one); return one; },
+    /** `always`: at its own time even with less motion: a pause to read, not a movement. */
+    later(what, ms, always = false) { const one = { finish() { if (!running.delete(one)) return; clearTimeout(timer); what(); }, cancel() { running.delete(one); clearTimeout(timer); } }, timer = setTimeout(() => one.finish(), d.calm && !always ? Math.min(ms, 60) : ms); running.add(one); return one; },
+    /** How long what is on the page takes to be seen: the button fills in that time. Whole, with its arrow moving, nothing is left to see. */
+    clock(ms) {
+      const b = $("next"), end = () => { if (running.size) over = d.later(end, 120, true); else document.body.classList.add("ready"); };
+      over?.cancel();
+      timed = true;
+      document.body.classList.remove("ready");
+      b.style.setProperty("--time", ms + "ms");
+      b.classList.remove("filling"); void b.offsetWidth; b.classList.add("filling");
+      over = d.later(end, ms, true);
+    },
     moving: () => running.size > 0 || d.map.busy(),
     hurry() {
       // What ends may start something else: that ends too, a few times over.
@@ -92,9 +106,10 @@
 
   function label() {
     const w = d.words, last = index === STEPS.length - 1, b = $("next");
-    // At the end: her life can be asked; with an address, Alibi can be had; in the app, one's own map opens.
-    b.textContent = !last ? w.next : app ? (window.ALIBI_MAP ? w.map : frame.close) : W.get ? W.getLabel : w.ask;
-    $("back").textContent = last ? frame.again : frame.back;
+    // At the end: in the app, one's own map opens; with an address, Alibi can be had; else, from the start.
+    b.lastChild.textContent = !last ? w.next : app ? (window.ALIBI_MAP ? w.map : frame.close) : W.get ? W.getLabel : frame.again;
+    b.classList.toggle("last", last);
+    $("back").textContent = frame.back;
     $("back").hidden = index === 0;
   }
 
@@ -133,16 +148,18 @@
     [...$("index").children].forEach((t) => { const on = t.dataset.step === step.id; t.classList.toggle("on", on); if (on) t.setAttribute("aria-current", "step"); else t.removeAttribute("aria-current"); });
     $("skip").hidden = to === STEPS.length - 1 && !app;
     $("skip").textContent = to === STEPS.length - 1 ? frame.close : frame.skip;
+    timed = false;
     step.enter(d);
+    // Nothing plays here: the button is whole at once.
+    if (!timed) { $("next").classList.remove("filling"); document.body.classList.add("ready"); }
     // Back to a step that was seen: it is all there.
     if (to < was && !step.free) d.hurry();
     if (location.hash.slice(1) !== step.id) history.replaceState(null, "", "#" + step.id);
   }
 
-  /** The button, and the keys that stand for it: what still plays gets to its end; then, on. */
+  /** The button, and the keys that stand for it: on, whatever still plays. */
   function next() {
-    if (index === STEPS.length - 1) { if (app) tell(window.ALIBI_MAP ? "map" : "close"); else if (W.get) location.href = W.get; else d.step.ask(d); return; }
-    if (!d.isDone) { d.hurry(); d.done(); return; }
+    if (index === STEPS.length - 1) { if (app) tell(window.ALIBI_MAP ? "map" : "close"); else if (W.get) location.href = W.get; else go(0); return; }
     if (!d.step.free) d.hurry();
     go(index + 1);
   }
@@ -174,7 +191,7 @@
   // The second click of a double click is not another: it would do the next step's thing before anyone has seen it.
   let clicked = 0;
   $("next").onclick = (e) => { const now = performance.now(); if (e.detail > 1 && now - clicked < 400) return; clicked = now; next(); };
-  $("back").onclick = () => (index === STEPS.length - 1 ? go(0) : go(index - 1));
+  $("back").onclick = () => go(index - 1);
   $("skip").onclick = () => (index === STEPS.length - 1 ? tell("close") : go(STEPS.length - 1));
   $("home").onclick = (e) => { e.preventDefault(); go(0); };
   addEventListener("keydown", (e) => {

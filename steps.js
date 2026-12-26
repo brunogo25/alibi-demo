@@ -9,7 +9,7 @@
 // goes), d.later and d.tween for whatever moves, d.done() when it has all played, d.wide (a laptop, not a phone), d.W and d.H.
 "use strict";
 window.STEPS = (() => {
-  const D = window.LUCIA, { S, el, on, flow, first, english, CHATS } = window.SCENES;
+  const D = window.LUCIA, { S, el, on, flow, gives, first, english, CHATS } = window.SCENES;
   const put = (e, x, y, w, h) => { e.style.left = x + "px"; e.style.top = y + "px"; if (w != null) e.style.width = w + "px"; if (h != null) e.style.height = h + "px"; return e; };
   const dash = " · ";
   /** "477 messages, 2014 to 2026: 52% yours." */
@@ -33,7 +33,7 @@ window.STEPS = (() => {
   function herPeople(d, stage) {
     const w = d.stepWords("yours");
     d.map.people(true, d.wide ? [] : w.far);   // a phone has no room for everyone's words
-    d.map.says(w.says, w.called);
+    d.map.says(d.wide || d.H > 720 ? w.says : {}, w.called);   // a small one, for the names alone
     ready(d, stage, "close");
   }
   /** The whole map, risen, turning slowly, without a word on it. */
@@ -52,7 +52,7 @@ window.STEPS = (() => {
   const hello = {
     id: "hello", free: true,
     where: (d) => (d.wide ? { x: d.W * 0.36, y: -d.H * 0.22, w: d.W * 0.74, h: d.H * 1.36 } : { x: -d.W * 0.16, y: 36, w: d.W * 1.32, h: d.sayTop() - 40 }),
-    enter(d) { whole(d, this.where(d), !d.quick); d.done(); },
+    enter(d) { whole(d, this.where(d), !d.quick); d.done(); d.clock(3200); },
     size(d) { d.map.stage(this.where(d), false); d.map.settle(0); },
     leave(d) { d.map.turn(false); d.map.mute(false); },
   };
@@ -60,7 +60,7 @@ window.STEPS = (() => {
   // ───────── how it works, in one look
 
   const how = {
-    id: "how",
+    id: "how", free: true,
     enter(d) {
       const w = d.words, talk = el("div.bubbles", el("p.mine", w.ask), el("p.theirs", w.answer)), into = flow(d.wide ? ["WhatsApp", "Spotify", "Google", "Instagram", "Netflix", "Telegram"] : ["Spotify", "Google", "WhatsApp"], false);
       into.light();
@@ -68,7 +68,8 @@ window.STEPS = (() => {
       this.cols = w.steps.map(([name, says], i) => el("section", el("div.art", [into.box, this.slot, talk][i]), el("h2", el("b", String(i + 1)), name), el("p", says)));
       this.box = board(d, "how", ...this.cols);
       this.stand(d);
-      beats(d, this.cols.map((c, i) => () => { on(c); if (i === 1) d.map.fade(1); }), 500, 1100);
+      beats(d, this.cols.map((c, i) => () => { on(c); if (i === 1) d.map.fade(1); }), 500, 1700);
+      d.clock(6200);
     },
     stand(d) {
       const r = this.slot.getBoundingClientRect();
@@ -81,7 +82,7 @@ window.STEPS = (() => {
 
   // ───────── each part of Alibi: at the left what one does there, one thing after the other; at the right each of them, drawn
 
-  /** `stay`: how long each point is shown before the next, in ms. `build(d, scene)`: a function for each point (scenes.js). */
+  /** `stay`: how long each point takes to be seen, in ms, the last one's too: then the button is whole. `build(d, scene)`: a function for each point (scenes.js). */
   function part(id, stay, build = S[id]) {
     return {
       id, lay: "side", free: true,
@@ -92,7 +93,7 @@ window.STEPS = (() => {
       },
       enter(d) {
         d.map.fade(0);
-        this.points = d.words.points.map((p, i) => { const b = el("button", p); b.onclick = () => { this.turns.forEach((t) => t.cancel()); this.go(d, i); };   // a point clicked stays
+        this.points = d.words.points.map((p, i) => { const b = el("button", p); b.onclick = () => { this.turns.forEach((t) => t.cancel()); this.go(d, i); d.clock(stay[i]); };   // a point clicked stays
            return el("li", b); });
         d.more(el("ul.points", ...this.points));
         this.scene = el("div.scene");
@@ -101,27 +102,34 @@ window.STEPS = (() => {
         this.show = build.call(this, d, this.scene);
         this.go(d, 0);
         let at = 0;
-        this.turns = this.show.slice(1).map((_, i) => { at += stay[i]; return d.later(() => this.go(d, i + 1), at); });
+        this.turns = this.show.slice(1).map((_, i) => { at += stay[i]; return d.later(() => this.go(d, i + 1), at, true); });
+        d.clock(stay.reduce((a, b) => a + b, 0));
         d.done();
       },
       stand(d) { const r = this.where(d); put(this.scene, r.x, r.y, r.w, r.h); return r; },
-      go(d, i) { this.points.forEach((p, n) => p.classList.toggle("now", n === i)); this.now = i; this.show[i](d); },
+      go(d, i) {
+        const p = this.points[i];
+        // Its line fills in the time it takes; those before it are whole.
+        this.points.forEach((x, n) => { x.classList.remove("now"); x.classList.toggle("seen", n < i); });
+        p.style.setProperty("--time", stay[i] + "ms"); void p.offsetWidth; p.classList.add("now");
+        this.now = i; this.show[i](d);
+      },
       size(d) { this.stand(d); this.again?.(d); },
       leave(d) { d.map.mute(false); d.map.turn(false); d.map.people(false); d.map.says(null); d.map.part("all"); this.again = null; },
     };
   }
 
-  const connect = part("connect", [4200]);
-  const people = part("people", [6800]);
-  const you = part("you", [5600, 6000, 4600]);
-  const talk = part("talk", [2900, 7600]);
-  const chats = part("chats", [4000, 6400]);
-  const diary = part("diary", [5200]);
-  const year = part("year", [3000, 4200]);
-  const apps = part("apps", [3000, 3000, 3400]);
+  const connect = part("connect", [4600, 4200]);
+  const people = part("people", [7600, 6400]);
+  const you = part("you", [6200, 7600, 5200, 5600]);
+  const talk = part("talk", [3000, 9000, 5600]);
+  const chats = part("chats", [4800, 7200, 5200]);
+  const diary = part("diary", [5400, 5000]);
+  const year = part("year", [3000, 4400, 4600]);
+  const apps = part("apps", [3400, 3200, 4200, 4800]);
 
   /** The map itself: her people, then the years round them, then all that stands outside, then risen. */
-  const map = part("map", [3800, 3600, 4000], function (d) {
+  const map = part("map", [4200, 4200, 4600, 4600], function (d) {
     const far = d.wide ? [] : d.stepWords("yours").far, up = (on) => { if (d.map.risen() !== on) d.map.rise(on); }, box = () => { const r = this.where(d); return d.wide ? { x: r.x - 30, y: 60, w: r.w + 60, h: d.H - 100 } : { x: 0, y: r.y - 6, w: d.W, h: r.h + 12 }; };
     d.map.says(null); d.map.sweep(null); d.map.people(false); d.map.mute(false); d.map.turn(false);
     if (d.map.risen()) { d.map.rise(false, 0); d.map.finish(); }
@@ -136,7 +144,7 @@ window.STEPS = (() => {
   });
 
   /** Her map on a phone, then a question asked there. */
-  const phone = part("phone", [4000], function (d, scene) {
+  const phone = part("phone", [4200, 6000], function (d, scene) {
     const w = d.words, chat = el("div.chat", ...w.talk.map(([who, says]) => el(who ? "p.mine" : "p.theirs", says))), frame = el("div.phone", chat), glass = () => { const r = frame.getBoundingClientRect(); return { x: r.left + 6, y: r.top + r.height * 0.1, w: r.width - 12, h: r.height * 0.8 }; };
     scene.append(frame);
     d.map.says(null); d.map.sweep(null); d.map.mute(false); d.map.people(true, w.far); d.map.says({}, w.called); d.map.part("all");
@@ -151,7 +159,7 @@ window.STEPS = (() => {
   // ───────── privacy: the same two messages, here and there
 
   const names = {
-    id: "names",
+    id: "names", free: true,
     enter(d) {
       const w = d.words, stand = Object.keys(w.stand).sort((a, b) => b.length - a.length);
       d.map.fade(0);
@@ -164,6 +172,7 @@ window.STEPS = (() => {
       d.later(() => on(this.there), 1500);
       d.later(() => { this.there.classList.add("hidden"); }, 2600);
       d.later(() => { this.box.classList.add("said"); d.done(); }, 3600);
+      d.clock(6400);
     },
     size(d) { place(d, this.box); },
   };
@@ -229,16 +238,16 @@ window.STEPS = (() => {
       if (her) { her.id = "fiction"; her.onclick = () => d.tell("fiction"); }
       d.more(...[tries, el("p.key", ...d.dotted(d.words.key)), el("p.small", w.small), her && el("p.small", her, " ", w.fictionNote)].filter(Boolean));
       herPeople(d, this.stage(d));
-      const play = d.calm ? null : el("button", w.play), askIt = d.app || window.WORDS.get ? el("button", w.ask) : null, risen = el("button", d.map.risen() ? w.flat : w.risen);
+      const play = d.calm ? null : el("button", w.play), askIt = el("button.pill", w.ask), risen = el("button", d.map.risen() ? w.flat : w.risen);
       risen.onclick = () => {
         d.map.rise(!d.map.risen()); risen.textContent = d.map.risen() ? w.flat : w.risen;
         // Risen, a phone has room for the names alone.
-        const p = d.words; if (!this.playing) d.map.says(d.map.risen() && !d.wide ? null : p.says, p.called);
+        const p = d.words; if (!this.playing) d.map.says(d.map.risen() && !d.wide ? null : d.wide || d.H > 720 ? p.says : {}, p.called);
       };
       if (play) play.onclick = () => { if (this.playing) this.stop(d); else this.play(d); };
       if (askIt) askIt.onclick = () => this.ask(d);
       this.playButton = play;
-      const tools = el("div.switch", play, risen, askIt);   // else asking is the white button
+      const tools = el("div.switch", play, risen, askIt);
       tools.id = "tools";
       d.thing.append(tools);
       d.done();
@@ -294,5 +303,22 @@ window.STEPS = (() => {
     size(d) { if (this.sheet) this.unask(d); this.shut(d); d.map.reset(); d.map.stage(this.stage(d), false); d.map.settle(0); },
   };
 
-  return [hello, how, connect, map, people, you, talk, chats, diary, year, apps, phone, names, yours];
+  // ───────── the last: where the apps came in, all of this comes out, and the orb is whoever looks
+
+  const end = {
+    id: "end", free: true,
+    where: (d) => (d.wide ? { x: d.W * 0.42, y: d.H * 0.1, w: d.W * 0.545, h: d.H * 0.8 } : { x: 14, y: 66, w: d.W - 28, h: d.sayTop() - 66 - 26 }),
+    enter(d) {
+      const w = d.words, steps = window.WORDS.steps, g = gives(w.you, Object.entries(w.gives).map(([id, says]) => [id, steps[id].tab, says]), (id) => d.go(id));
+      d.map.fade(0);
+      this.scene = el("div.scene", g.box);
+      d.thing.append(this.scene);
+      this.size(d);
+      beats(d, g.all, 700, 320);
+      d.clock(700 + 320 * g.all.length + 900);
+    },
+    size(d) { const r = this.where(d); put(this.scene, r.x, r.y, r.w, r.h); },
+  };
+
+  return [hello, how, connect, map, people, you, talk, chats, diary, year, apps, phone, names, yours, end];
 })();
