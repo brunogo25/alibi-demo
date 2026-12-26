@@ -1,13 +1,13 @@
 // Every word of the demo. This is the file to edit: save, and the page shows it.
 //
 // Whoever reads it has never heard of Alibi. The demo says WHAT ALIBI IS, HOW IT WORKS and EVERYTHING ONE CAN DO WITH IT, in that
-// order, one part of the app after the other, in the app itself (Bruno, 25 Dec 2026: "la demo esta es para que la gente entienda
+// order, one part of the app after the other (Bruno, 25 Dec 2026: "la demo esta es para que la gente entienda
 // cómo funciona Alibi, todo lo que se puede hacer, el propósito principal, todo; estás fijándote en funciones particulares").
 //   part    which of the three steps this is, small, over the title
 //   tab     its name in the list at the top
 //   title   what you can do there, said to whoever reads
 //   line    one more sentence
-//   points  what one does there; each is shown in the app as it is said
+//   points  what one does there; each is drawn as it is said (scenes.js)
 // Lucía is only the example, and what is hers is labelled so. No bare number: say of what.
 //
 // A `title` is a list: the first is the one shown, the others wait behind the small arrow of `?words`. A title has nine words at
@@ -22,7 +22,7 @@ window.WORDS = {
 
   frame: {
     who: "Example: Lucía, an invented person", skip: "Skip to the end", back: "Back", again: "Start again", close: "Close",
-    upright: "Turn your phone upright.", bar: ["Talk", "Map", "Chats", "Apps", "Settings"],
+    upright: "Turn your phone upright.",
   },
 
   steps: {
@@ -40,6 +40,7 @@ window.WORDS = {
         ["Get your map", "Alibi finds your people, your feelings, your habits and what happened each year."],
         ["Use it", "Ask about your life, answer your chats, keep a diary, look back, make small apps."],
       ],
+      ask: "When was I happy this year?", answer: "In October, the day your sister asked for your bowl.",
       next: "Start with step 1",
     },
     connect: {
@@ -47,10 +48,9 @@ window.WORDS = {
       title: ["Bring in the apps you already use."],
       line: "The copy is kept on your Mac. An online AI helps, with names hidden.",
       points: [
-        "Sign in to WhatsApp, Instagram, Telegram or Signal, and pick your chats.",
+        "Sign in to WhatsApp, Instagram, Telegram and others, and pick your chats.",
         "Add files from Google, Spotify, Netflix, TikTok and others.",
       ],
-      brought: "What Lucía brought",
       next: "Step 2: the map",
     },
     map: {
@@ -73,6 +73,8 @@ window.WORDS = {
         "What you are to each other, in plain words.",
         "Every conversation you had, year by year, and how it felt.",
       ],
+      says: "Marc notices you are not OK before you say much. He asks directly, and offers to come. Your answers start short. Then, late at night, you tell him everything.",
+      messages: "messages", until: "to",
       next: "And yourself",
     },
     you: {
@@ -82,9 +84,13 @@ window.WORDS = {
       points: [
         "Who you are, from everything you wrote.",
         "Habits you may not see, like hiding that you are not OK.",
-        "If it gets something wrong, you correct it.",
         "What makes you happy, sad, angry or afraid.",
+        "If it gets something wrong, you correct it.",
       ],
+      who: "You give yourself fully to what you want to do well. You are learning, not yet for good, to keep enough back for your own life.",
+      habit: { name: "Going it alone", says: "When it is hard, you keep it to yourself and say you are fine.", times: [[[12717, 12718], "with your mum"], [[475], "in your notes"], [[12783, 12784], "with your mum"]] },
+      felt: { joy: ["Joy", "your pottery, a finished run, good news"], love: ["Love", "your family, Hugo, Marc"], sadness: ["Sadness", "the break-up, being ill"], fear: ["Fear", "showing your work, moving to Paris"], anger: ["Anger", "when they say you are never there"] },
+      fix: { before: "Alibi says", wrong: "You told nobody that you were not OK.", you: "I told Marc.", after: "Now it says", right: "You told Marc, late at night. To the others you said you were fine." },
       next: "Ask it something",
     },
     talk: {
@@ -96,10 +102,10 @@ window.WORDS = {
         "It answers, and shows you the messages it found.",
         "Or call it and talk out loud: the map moves as you speak.",
       ],
-      field: "Talk to Alibi about your life", send: "Send", alibi: "Alibi",
       ask: "What do I do when I’m not OK?",
       answer: "You say you are fine. You told your mum so four times, and Hugo the day you cried on the metro. Your mum heard about your sick leave from your sister.",
-      from: "Where it happened", mum: "with your mum", notes: "in your notes",
+      mum: "with your mum", notes: "in your notes",
+      call: [["You", "Who was there when I had to stop working?"], ["Alibi", "Marc. He offered to come that weekend."]],
       next: "See the chats",
     },
     chats: {
@@ -111,7 +117,9 @@ window.WORDS = {
         "Ask what someone may really mean.",
         "Find the moments of joy, love, sadness or anger in a chat.",
       ],
-      with: "Mum", means: "What it may mean",
+      last: [[689, "Hugo Bernard"], [12849, "Mamá"], [12668, "Marc Soler"], [18657, "Laia Ferrer"], [13904, "Claire Dubois"]], called: { "Mamá": "Mum" },
+      moods: [[25682, "sadness"], [25683, "love"], [25685, "joy"]], feel: { sadness: "Sadness", love: "Love", joy: "Joy" },
+      means: "What it may mean",
       reads: { 12847: "I’m thinking of you. I want to know you’re looking after yourself, even if I only ask about food.", 12849: "I miss you and I’m counting the days. I want to be sure you’re coming." },
       next: "Keep a diary",
     },
@@ -123,6 +131,8 @@ window.WORDS = {
         "Your days, in your own words.",
         "What matters now, summed up for you.",
       ],
+      today: "Today", line1: "Coffee with Marc before work. He was quieter than usual.", kept: "Now it is on your map.",
+      nowTitle: "What matters now", now: ["Marc is quiet, and you noticed.", "Your mum is getting better.", "You sleep badly when a work email is not answered."],
       next: "Look back at a year",
     },
     year: {
@@ -130,10 +140,12 @@ window.WORDS = {
       title: ["Look back at any year."],
       line: "Alibi makes it from your own messages.",
       points: [
-        "Your year, page by page.",
+        "Your year, in a few pages.",
         "Who was there, and how much you wrote to each other.",
         "A year with one person, to share with them.",
       ],
+      cover: "Your year, from your own messages.", messages: "messages", called: { "Mamá": "Mum" }, both: "You and Marc", days: "You wrote to each other on {n} days this year.",
+      months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
       next: "Make small apps",
     },
     apps: {
@@ -146,6 +158,10 @@ window.WORDS = {
         "A trip: its plan, its bookings and what it costs.",
         "For anything else, say what you want and Alibi makes it.",
       ],
+      calendar: { title: "December", days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], on: { 2: "Dentist", 5: "Lisbon", 6: "Lisbon", 7: "Lisbon", 10: "Yoga", 15: "Show work", 17: "Yoga", 22: "Fly home", 25: "Christmas", 28: "Pottery" } },
+      tasks: { title: "Today", list: ["Buy bread", "Answer the landlord", "Pay the rent", "Call the bank", "Water the plants"] },
+      trip: { title: "Lisbon", when: "5 to 7 December, with Inès", plan: [["Saturday 5", "7:05 Flight", "15:00 Check in", "20:30 Dinner by the river"], ["Sunday 6", "10:00 Tram to Belém", "21:00 Fado"], ["Monday 7", "10:30 Oceanarium", "15:30 Museum of tiles"]] },
+      make: { ask: "Make me an app to log my runs", title: "My runs", runs: [["Mon", 5], ["Wed", 7], ["Fri", 4], ["Sat", 12], ["Tue", 6]] },
       next: "On your phone",
     },
     phone: {
@@ -156,6 +172,8 @@ window.WORDS = {
         "Your map and your people.",
         "Your chats, and your questions to Alibi.",
       ],
+      talk: [[1, "What did Marc say about Thursday?"], [0, "At one, in the usual place."], [1, "Have I answered my mum?"], [0, "Not yet. She asked about Christmas."]],
+      called: { "Mamá": "Mum" }, far: ["Claire Dubois", "Jordi Puig", "Tomás Ruiz"],
       next: "Is it private?",
     },
     names: {
@@ -217,6 +235,7 @@ window.WORDS = {
   },
 
   english: {
+    689: "Tickets for Christmas booked ✈️ 22 December",
     475: "Today on the metro I started crying for no reason. … I told Hugo I’m fine.",
     522: "One more hour… sorry",
     524: "I’ll finish this slide and come home, promise",
@@ -230,6 +249,9 @@ window.WORDS = {
     12847: "Have you eaten?",
     12848: "Yes mum",
     12849: "Not long until Christmas. I’m expecting you!",
+    12668: "Done. At one, in the usual place",
+    13904: "Reminder: on Thursday we glaze",
+    18657: "it’s lovely. I want it for Christmas",
     13372: "I’m nearly done. Don’t wait up",
     25682: "not really. I’m not sleeping, I can’t focus. I think I have to stop",
     25683: "stop. whatever it takes. do you want me to come this weekend?",

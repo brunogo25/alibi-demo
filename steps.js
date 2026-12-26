@@ -1,29 +1,17 @@
-// What each step shows, and what comes one after the other. The words are in words.js.
+// What comes one after the other, and where it stands. The words are in words.js, the drawings in scenes.js.
 //
-// The order is the point: what Alibi is, how it works in one look, then each part of it, in the app itself, with what one does there;
-// then privacy, and her life to try. The window (show.js) stays from one step to the next: only what is in it changes.
+// The order is the point: what Alibi is for, how it works in one look, then each part of it with what one does there; then privacy, and
+// her life to try. Everything is drawn: the live map (map.js), orbs, words and messages. No picture of the app's screens.
 //
-// A step: { id, lay, enter(d), leave(d), size(d) }. `lay`: "full" (the picture under the words) or "side" (beside them). `window`: it
-// shows Alibi's window. `free`: one click always goes on, whatever still plays.
-// `d` is the walk (demo.js): d.map, d.show, d.words, d.thing (an empty place for this step alone), d.room() and d.side() (where a
-// picture goes), d.later and d.tween for whatever moves, d.done() when it has all played, d.wide (a laptop, not a phone), d.W and d.H.
+// A step: { id, lay, enter(d), leave(d), size(d) }. `lay`: "full" (the drawing under the words) or "side" (beside them). `free`: one
+// click always goes on, whatever still plays.
+// `d` is the walk (demo.js): d.map, d.words, d.thing (an empty place for this step alone), d.room() and d.side() (where a drawing
+// goes), d.later and d.tween for whatever moves, d.done() when it has all played, d.wide (a laptop, not a phone), d.W and d.H.
 "use strict";
 window.STEPS = (() => {
-  const D = window.LUCIA;
-  /** An element: el("p.when", "words", …children). */
-  function el(what, ...inside) {
-    const [tag, ...names] = what.split("."), e = document.createElement(tag || "div");
-    if (tag === "button") e.type = "button";
-    if (names.length) e.className = names.join(" ");
-    e.append(...inside.filter((x) => x != null));
-    return e;
-  }
+  const D = window.LUCIA, { S, el, on, flow, first, english, CHATS } = window.SCENES;
   const put = (e, x, y, w, h) => { e.style.left = x + "px"; e.style.top = y + "px"; if (w != null) e.style.width = w + "px"; if (h != null) e.style.height = h + "px"; return e; };
-  const first = (name) => name.split(" ")[0];
-  const english = (id) => (window.WORDS.english[id]).replace(/\bI /g, "I\u00a0");   // no line ends in "I"
   const dash = " · ";
-  /** "17 Jun 2023" → "17 June 2023". */
-  const long = (day) => new Date(day + " 12:00 UTC").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   /** "477 messages, 2014 to 2026: 52% yours." */
   const counted = (c) => c.counted.replace(/, most in.*$/, "").replace(/\.+$/, "") + ".";
 
@@ -32,7 +20,6 @@ window.STEPS = (() => {
   function place(d, b) { const r = d.room(); put(b, r.x, r.y, r.w, r.h); }
   /** One after the other, each `gap` ms after the one before; with the last, all has played. */
   function beats(d, list, start, gap) { list.forEach((one, i) => d.later(() => { one(); if (i === list.length - 1) d.done(); }, start + i * gap)); }
-  const on = (e) => e.classList.add("on");
   /** The orbs of the map, all there, however one came to this step. */
   function ready(d, stage, look) {
     d.map.stage(stage, d.map.arrived() && !d.quick);
@@ -49,22 +36,25 @@ window.STEPS = (() => {
     d.map.says(w.says, w.called);
     ready(d, stage, "close");
   }
-  /** A message of hers or of someone's, as a chat shows it. */
-  const said = (id) => el(D.lines[id].mine ? "p.mine" : "p.theirs", english(id));
+  /** The whole map, risen, turning slowly, without a word on it. */
+  function whole(d, stage, moving) {
+    d.map.people(false); d.map.says(null); d.map.sweep(null); d.map.mute(true);
+    d.map.stage(stage, false);
+    if (!d.map.risen()) { d.map.rise(true, 0); d.map.finish(); }
+    d.map.look("all", 0);
+    if (moving) d.map.arrive(true); else if (!d.map.arrived()) d.map.arrive(false);
+    d.map.fade(1, true);
+    d.map.turn(true);
+  }
 
-  // ───────── what it is: the words, and the app
+  // ───────── what it is for: the words, and a whole life beside them
 
   const hello = {
-    id: "hello", window: true, free: true,
-    where: (d) => { if (!d.wide) return { x: 12, y: 64, w: d.W - 24, h: d.sayTop() - 64 - 22 }; const x = Math.round(d.W * 0.43), w = d.W - x - 32, h = Math.round(w / 1.62) + 44; return { x, y: Math.round((d.H - h) / 2), w, h }; },
-    enter(d) {
-      d.map.fade(0, true);
-      d.show.place(this.where(d), !d.wide);
-      d.show.view({ pic: "map3d", at: [0.5, 0.42, 1], tab: "Map" }, true);
-      window.AlibiShow.bring(["connect", "map", "person"]);
-      d.done();
-    },
-    size(d) { d.show.place(this.where(d), !d.wide); },
+    id: "hello", free: true,
+    where: (d) => (d.wide ? { x: d.W * 0.36, y: -d.H * 0.22, w: d.W * 0.74, h: d.H * 1.36 } : { x: -d.W * 0.16, y: 36, w: d.W * 1.32, h: d.sayTop() - 40 }),
+    enter(d) { whole(d, this.where(d), !d.quick); d.done(); },
+    size(d) { d.map.stage(this.where(d), false); d.map.settle(0); },
+    leave(d) { d.map.turn(false); d.map.mute(false); },
   };
 
   // ───────── how it works, in one look
@@ -72,147 +62,91 @@ window.STEPS = (() => {
   const how = {
     id: "how",
     enter(d) {
-      const w = d.words, shots = [["connect", [0.72, 0.4, 1.45]], ["map3d", [0.5, 0.42, 1.1]], ["person", [0.7, 0.55, 1.35]]], frames = shots.map(() => el("div.shot"));
-      d.map.fade(0);
-      this.cols = w.steps.map(([name, says], i) => el("section", frames[i], el("div", el("h2", el("b", String(i + 1)), name), el("p", says))));
+      const w = d.words, talk = el("div.bubbles", el("p.mine", w.ask), el("p.theirs", w.answer)), into = flow(d.wide ? ["WhatsApp", "Spotify", "Google", "Instagram", "Netflix", "Telegram"] : ["Spotify", "Google", "WhatsApp"], false);
+      into.light();
+      this.slot = el("div.slot");
+      this.cols = w.steps.map(([name, says], i) => el("section", el("div.art", [into.box, this.slot, talk][i]), el("h2", el("b", String(i + 1)), name), el("p", says)));
       this.box = board(d, "how", ...this.cols);
-      this.aims = shots.map(([pic, at], i) => window.AlibiShow.still(frames[i], pic, at));
-      beats(d, this.cols.map((c) => () => on(c)), 500, 900);
+      this.stand(d);
+      beats(d, this.cols.map((c, i) => () => { on(c); if (i === 1) d.map.fade(1); }), 500, 1100);
     },
-    size(d) { place(d, this.box); this.aims.forEach((again) => again()); },
+    stand(d) {
+      const r = this.slot.getBoundingClientRect();
+      whole(d, { x: r.left - r.width * 0.1, y: r.top - r.height * 0.25, w: r.width * 1.2, h: r.height * 1.5 }, false);
+      if (!this.cols[1].classList.contains("on")) d.map.fade(0, true);
+    },
+    size(d) { place(d, this.box); this.stand(d); },
+    leave(d) { d.map.turn(false); d.map.mute(false); },
   };
 
-  // ───────── each part of the app: at the left what one does there, at the right the app doing it
+  // ───────── each part of Alibi: at the left what one does there, one thing after the other; at the right each of them, drawn
 
-  /** A point is shown by `pic` and `at` (show.js), or `node`, made once. `play(d, quick)` moves what is in it. */
-  function part(id, views, more = {}) {
+  /** `stay`: how long each point is shown before the next, in ms. `build(d, scene)`: a function for each point (scenes.js). */
+  function part(id, stay, build = S[id]) {
     return {
-      id, lay: "side", window: !more.phones, free: true,
+      id, lay: "side", free: true,
       where: (d) => {
-        if (!d.wide) { const y = Math.round(document.getElementById("say").getBoundingClientRect().bottom) + 12; return { x: 12, y, w: d.W - 24, h: d.foot() - 14 - y }; }
-        const say = document.getElementById("say").getBoundingClientRect(), x = Math.round(say.right + Math.min(56, d.W * 0.032)), w = d.W - x - 32, h = Math.min(Math.round(w / 1.75) + 44, d.H - 150);
-        return { x, y: Math.max(84, Math.round((d.H - h) / 2) - 6), w, h };
+        if (!d.wide) { const y = Math.round(document.getElementById("say").getBoundingClientRect().bottom) + 14; return { x: 22, y, w: d.W - 44, h: d.foot() - 16 - y }; }
+        const x = Math.round(document.getElementById("say").getBoundingClientRect().right + d.W * 0.055), y = Math.max(78, d.H * 0.09);
+        return { x, y, w: d.W - x - Math.max(40, d.W * 0.045), h: d.H - y - Math.max(48, d.H * 0.08) };
       },
       enter(d) {
         d.map.fade(0);
-        this.nodes = {};
-        this.points = d.words.points.map((p, i) => { const b = el("button", p); b.onclick = () => { d.still(); this.go(d, i); }; return el("li", b); });
+        this.points = d.words.points.map((p, i) => { const b = el("button", p); b.onclick = () => { this.turns.forEach((t) => t.cancel()); this.go(d, i); };   // a point clicked stays
+           return el("li", b); });
         d.more(el("ul.points", ...this.points));
-        this.lay2(d);
+        this.scene = el("div.scene");
+        d.thing.append(this.scene);
+        this.stand(d);
+        this.show = build.call(this, d, this.scene);
         this.go(d, 0);
-        const stay = more.stay || [];
         let at = 0;
-        views.slice(1).forEach((v, i) => { at += stay[i] || 3600; d.later(() => this.go(d, i + 1), at); });
+        this.turns = this.show.slice(1).map((_, i) => { at += stay[i]; return d.later(() => this.go(d, i + 1), at); });
         d.done();
-        window.AlibiShow.bring(views.filter((v) => v.pic).map((v) => v.pic));
       },
-      lay2(d) { const r = this.where(d); document.body.style.setProperty("--y", r.y + "px"); if (more.phones) this.phones(d, r); else d.show.place(r, !d.wide); },
-      go(d, i) {
-        this.points.forEach((p, n) => { p.classList.toggle("now", n === i); if (n <= i) p.classList.add("on"); });
-        this.now = i;
-        const v = views[i];
-        if (more.phones) return this.hands?.forEach((h, n) => h.classList.toggle("now", n === i));
-        if (v.make) this.nodes[v.make] = this.nodes[v.make] || MAKE[v.make](d);
-        d.show.view(v.make ? { ...v, node: this.nodes[v.make].node } : v, d.calm);
-        if (v.make) this.nodes[v.make].go?.(d, v.step || 0);
-      },
-      phones(d, r) {
-        this.hands = this.hands?.[0].isConnected ? this.hands : views.map((v) => { const i = el("img"); i.src = `app-${v.pic}.webp`; i.alt = ""; const h = el("div.phone", i); d.thing.append(h); return h; });
-        const n = d.wide ? 2 : 1, h = Math.min(r.h + (d.wide ? 60 : 0), d.H - (d.wide ? 130 : 0)), w = Math.min(Math.round(h * 0.4506), (r.w - 40) / n), H = Math.round(w / 0.4506), gap = d.wide ? Math.round(w * 0.22) : 0, x0 = r.x + (r.w - n * w - (n - 1) * gap) / 2, y0 = d.wide ? Math.round((d.H - H) / 2) + 14 : r.y;
-        this.hands.forEach((e, i) => put(e, d.wide ? x0 + i * (w + gap) : x0, y0, w, d.wide ? H : Math.min(H, r.h)));
-      },
-      size(d) { this.lay2(d); },
-      leave() { document.body.style.removeProperty("--y"); },
+      stand(d) { const r = this.where(d); put(this.scene, r.x, r.y, r.w, r.h); return r; },
+      go(d, i) { this.points.forEach((p, n) => p.classList.toggle("now", n === i)); this.now = i; this.show[i](d); },
+      size(d) { this.stand(d); this.again?.(d); },
+      leave(d) { d.map.mute(false); d.map.turn(false); d.map.people(false); d.map.says(null); d.map.part("all"); this.again = null; },
     };
   }
 
-  /** What the page draws in the window itself: `node`, and `go(d, step)`. */
-  const MAKE = {
-    /** What came in, app by app. */
-    brought(d) {
-      const w = d.words;
-      return { node: el("div.sheet.brought", el("h3", w.brought), el("ul", ...D.apps.map((a) => el("li", el("b", a.name), el("span", a.what))))) };
-    },
-    /** Talk: the question is typed, sent and answered. */
-    talk(d) {
-      const w = d.words, q = el("p.q", w.ask), words = w.answer.split(" ").map((x) => el("span", x + " ")), typed = el("span.typed");
-      const from = el("ul", ...[[12717, 12718], [475], [12783, 12784]].map((ids) => el("li", el("small", `${long(D.lines[ids[0]].day)}, ${ids[0] === 475 ? w.notes : w.mum}`), ...ids.map(said))));
-      const answer = el("div.a", el("small.by", w.alibi), el("p", ...words), el("small.from", w.from), from), field = el("div.field", el("div.box", typed), el("div.send", w.send));
-      const node = el("div.sheet.talk", el("div.turns", q, answer), field);
-      typed.dataset.empty = w.field;
-      let asked = false, answered = false;
-      const send = () => { asked = true; typed.textContent = ""; q.classList.add("on"); };
-      return {
-        node,
-        go(d, step) {
-          if (step === 0 && !asked) d.tween(d.calm ? 0.01 : 1.5, (k) => { if (!asked) typed.textContent = w.ask.slice(0, Math.round(k * w.ask.length)); }, () => d.later(send, 350), 0.5);
-          if (step === 1) {
-            if (!asked) send();
-            if (answered) return;
-            answered = true;
-            on(answer);
-            let n = 0;
-            d.tween(d.calm ? 0.01 : words.length * 0.05, (k) => { const to = Math.ceil(k * words.length); while (n < to) on(words[n++]); }, () => node.classList.add("all"), 0.4);
-          }
-        },
-      };
-    },
-    /** A chat, and under a message what it means. */
-    lines(d) {
-      const w = d.words, means = [];
-      const one = (id) => { const l = D.lines[id], m = w.reads[id] && el("div.means", el("small", w.means), el("p", w.reads[id])); if (m) means.push(m); return [el("small.day", long(l.day)), said(id), m]; };
-      const node = el("div.sheet.chat", el("header", el("i", w.with[0]), el("b", w.with), el("span", "WhatsApp")), el("div.turns", ...[...one(12847), said(12848), ...one(12849)].filter(Boolean)));
-      return { node, go(d) { means.forEach((m, i) => d.later(() => on(m), 700 + i * 1100)); } };
-    },
-  };
+  const connect = part("connect", [4200]);
+  const people = part("people", [6800]);
+  const you = part("you", [5600, 6000, 4600]);
+  const talk = part("talk", [2900, 7600]);
+  const chats = part("chats", [4000, 6400]);
+  const diary = part("diary", [5200]);
+  const year = part("year", [3000, 4200]);
+  const apps = part("apps", [3000, 3000, 3400]);
 
-  const CARD = [0.7, 0.68, 1.55], CARD_PHONE = [0.8075, 0.68, 0.375];
-  const connect = part("connect", [
-    { pic: "connect", at: [0.68, 0.42, 1.3], phone: [0.7725, 0.42, 0.375] },
-    { make: "brought" },
-  ]);
-  const map = part("map", [
-    { pic: "map", at: [0.5, 0.47, 2.5], phone: [0.5, 0.47, 0.3], tab: "Map" },
-    { pic: "map", at: [0.5, 0.49, 1.45], phone: [0.5, 0.49, 0.43], tab: "Map" },
-    { pic: "map", at: [0.5, 0.5, 1], tab: "Map" },
-    { pic: "map3d", at: [0.5, 0.5, 1], tab: "Map" },
-  ]);
-  const people = part("people", [
-    { pic: "person", at: CARD, phone: CARD_PHONE, tab: "Map" },
-    { pic: "person", at: [0.34, 0.5, 1.5], phone: [0.37, 0.54, 0.38], tab: "Map" },
-  ], { stay: [5200] });
-  const you = part("you", [
-    { pic: "owner", at: CARD, phone: CARD_PHONE, tab: "Map" },
-    { pic: "alone", at: [0.7, 0.36, 1.55], phone: [0.8075, 0.36, 0.375], tab: "Map" },
-    { pic: "alone", at: [0.7, 0.9, 1.55], phone: [0.8075, 0.9, 0.375], tab: "Map" },
-    { pic: "joy", at: [0.8, 0.26, 1.75], phone: [0.843, 0.3, 0.315], tab: "Map" },
-  ], { stay: [5000, 5000, 3200] });
-  const talk = part("talk", [
-    { make: "talk", step: 0, tab: "Talk" },
-    { make: "talk", step: 1, tab: "Talk" },
-    { pic: "call", at: [0.42, 0.62, 1.2], phone: [0.4, 0.8, 0.42], tab: "Map" },
-  ], { stay: [2900, 7000] });
-  const chats = part("chats", [
-    { pic: "chats", at: [0.2, 0.4, 1.3], phone: [0.2, 0.4, 0.42], tab: "Chats" },
-    { make: "lines", tab: "Chats" },
-    { pic: "chats", at: [0.8, 0.3, 1.45], phone: [0.82, 0.3, 0.37], tab: "Chats" },
-  ], { stay: [3600, 5600] });
-  const diary = part("diary", [
-    { pic: "days", at: [0.47, 0.1, 1.2], phone: [0.44, 0.3, 0.565], white: true, tab: "Apps" },
-    { pic: "diary", at: [0.55, 0.3, 1.25], phone: [0.54, 0.3, 0.68], white: true, tab: "Apps" },
-  ]);
-  const year = part("year", [
-    { pic: "year1", at: [0.5, 0.55, 1.2], phone: [0.5, 0.5, 0.4] },
-    { pic: "year2", at: [0.5, 0.62, 1.3], phone: [0.5, 0.6, 0.4] },
-    { pic: "year3", at: [0.5, 0.55, 1.2], phone: [0.5, 0.55, 0.4] },
-  ], { stay: [2600, 3800] });
-  const apps = part("apps", [
-    { pic: "agenda", at: [0.5, 0.5, 1], phone: [0.24, 0.4, 0.5], white: true, tab: "Apps" },
-    { pic: "tasks", at: [0.5, 0.45, 1], phone: [0.5, 0.35, 0.46], white: true, tab: "Apps" },
-    { pic: "trip", at: [0.5, 0.45, 1], phone: [0.31, 0.4, 0.58], white: true, tab: "Apps" },
-    { pic: "apps", at: [0.36, 0.6, 1.25], phone: [0.26, 0.5, 0.48], white: true, tab: "Apps" },
-  ], { stay: [2800, 2800, 2800] });
-  const phone = part("phone", [{ pic: "phone-map" }, { pic: "phone-chats" }], { phones: true });
+  /** The map itself: her people, then the years round them, then all that stands outside, then risen. */
+  const map = part("map", [3800, 3600, 4000], function (d) {
+    const far = d.wide ? [] : d.stepWords("yours").far, up = (on) => { if (d.map.risen() !== on) d.map.rise(on); }, box = () => { const r = this.where(d); return d.wide ? { x: r.x - 30, y: 60, w: r.w + 60, h: d.H - 100 } : { x: 0, y: r.y - 6, w: d.W, h: r.h + 12 }; };
+    d.map.says(null); d.map.sweep(null); d.map.people(false); d.map.mute(false); d.map.turn(false);
+    if (d.map.risen()) { d.map.rise(false, 0); d.map.finish(); }
+    d.map.stage(box(), false);
+    if (!d.map.arrived()) d.map.arrive(false);
+    d.map.look("close", 0); d.map.finish(); d.map.fade(1);
+    const high = () => { const b = box(); return d.wide ? { ...b, y: b.y - b.h * 0.2, h: b.h * 1.4 } : b; };   // risen it is flatter: it may come nearer
+    this.again = () => { d.map.stage(d.map.risen() ? high() : box(), false); d.map.settle(0); };
+    const look = (name, lit) => () => { d.map.turn(false); up(false); d.map.stage(box()); d.map.people(name === "close", far); d.map.look(name, 1.3); d.map.part(lit); };
+    d.map.people(true, far);
+    return [look("close", "people"), look("years", "years"), look("all", "outside"), () => { d.map.people(false); d.map.part("all"); d.map.stage(high()); d.map.look("all", 1.3); up(true); d.map.turn(true); }];
+  });
+
+  /** Her map on a phone, then a question asked there. */
+  const phone = part("phone", [4000], function (d, scene) {
+    const w = d.words, chat = el("div.chat", ...w.talk.map(([who, says]) => el(who ? "p.mine" : "p.theirs", says))), frame = el("div.phone", chat), glass = () => { const r = frame.getBoundingClientRect(); return { x: r.left + 6, y: r.top + r.height * 0.1, w: r.width - 12, h: r.height * 0.8 }; };
+    scene.append(frame);
+    d.map.says(null); d.map.sweep(null); d.map.mute(false); d.map.people(true, w.far); d.map.says({}, w.called); d.map.part("all");
+    if (d.map.risen()) { d.map.rise(false, 0); d.map.finish(); }
+    if (!d.map.arrived()) d.map.arrive(false);
+    this.again = () => { d.map.stage(glass(), false); d.map.look("inner", 0); d.map.finish(); };
+    this.again();
+    d.map.fade(1);
+    return [() => { frame.classList.remove("asks"); d.map.fade(1); }, () => { frame.classList.add("asks"); d.map.fade(0); beats(d, [...chat.children].map((c) => () => on(c)), 350, 900); }];
+  });
 
   // ───────── privacy: the same two messages, here and there
 
@@ -285,7 +219,7 @@ window.STEPS = (() => {
 
   const yours = {
     id: "yours", lay: "side",
-    stage(d) { const r = d.side(); return d.wide ? { x: d.W * 0.29, y: 48, w: d.W * 0.71 - 14, h: d.H - 48 - 74 } : { ...r, h: r.h - 40 }; },
+    stage(d) { const r = d.side(); return d.wide ? { x: d.W * 0.29, y: 48, w: d.W * 0.71 - 14, h: d.H - 48 - 74 } : { ...r, y: r.y + 22, h: r.h - 62 }; },
     enter(d) {
       const w = d.words;
       d.map.hold("turn");

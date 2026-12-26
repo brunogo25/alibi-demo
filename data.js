@@ -17,6 +17,7 @@ apps: [
 {"name":"Snapchat","n":150,"what":"75 messages"},
 {"name":"Notes","n":48,"what":"48 notes"}
 ],
+year: {"of":2026,"people":[["Hugo Bernard",47],["Marc Soler",45],["Laia Ferrer",34],["Inès Martin",20],["Mamá",15]],"together":[40,94,116,119,131,198,199,200,206,207,227,245,246,250,251,259,264,268,271,278,281,284,295,296,297,298]},
 lines: {
 "475":{"app":"Notes","with":"2023-02-12.md","mine":true,"day":"12 Feb 2023","at":"13:00","text":"Hoy en el metro, en la línea 9, me he puesto a llorar sin motivo. … Le he dicho a Hugo que estoy bien.","memory":null},
 "522":{"app":"Telegram","with":"Hugo Bernard","mine":true,"day":"3 Nov 2022","at":"23:55","text":"Encore une heure… désolée","memory":"se69ea562"},
@@ -24,6 +25,8 @@ lines: {
 "555":{"app":"Telegram","with":"Hugo Bernard","mine":true,"day":"10 Feb 2023","at":"00:20","text":"Je sais. Après ce projet je ralentis, promis","memory":"se69ea562"},
 "560":{"app":"Telegram","with":"Hugo Bernard","mine":true,"day":"14 Mar 2023","at":"19:30","text":"Je suis rentrée. Je me sens vide. Je n'arrive plus à ouvrir Figma sans avoir mal au ventre","memory":"se69ea562"},
 "562":{"app":"Telegram","with":"Hugo Bernard","mine":true,"day":"16 Mar 2023","at":"13:30","text":"Arrêt maladie. Trois semaines. Burnout","memory":"se69ea562"},
+"689":{"app":"Telegram","with":"Hugo Bernard","mine":false,"day":"31 Oct 2026","at":"22:00","text":"Billets pour Noël réservés ✈️ 22 décembre","memory":"se69ea562"},
+"12668":{"app":"WhatsApp","with":"Marc Soler","mine":false,"day":"26 Oct 2026","at":"19:02","text":"Fet. A la una al lloc de sempre","memory":"s95543f91"},
 "12717":{"app":"WhatsApp","with":"Mamá","mine":false,"day":"1 Nov 2019","at":"12:03","text":"Estás bien? Hace días que no sé nada","memory":"sa40f5342"},
 "12718":{"app":"WhatsApp","with":"Mamá","mine":true,"day":"1 Nov 2019","at":"12:06","text":"Sí mamá, mucho trabajo. Te llamo el domingo","memory":"sa40f5342"},
 "12783":{"app":"WhatsApp","with":"Mamá","mine":false,"day":"17 Mar 2023","at":"09:30","text":"La Laia dice que estás de baja. Por qué no me lo has dicho?","memory":"sa40f5342"},
@@ -32,6 +35,8 @@ lines: {
 "12848":{"app":"WhatsApp","with":"Mamá","mine":true,"day":"29 Sep 2026","at":"19:38","text":"Sí mamá","memory":"sa40f5342"},
 "12849":{"app":"WhatsApp","with":"Mamá","mine":false,"day":"30 Oct 2026","at":"20:00","text":"Ya falta menos para Navidad. Os espero!","memory":"sa40f5342"},
 "13372":{"app":"Facebook","with":"Tomás Ruiz","mine":true,"day":"30 Nov 2017","at":"01:05","text":"Ya casi acabo. No me esperes despierto","memory":"sb3dbbaa6"},
+"13904":{"app":"Instagram","with":"Claire Dubois","mine":false,"day":"10 Oct 2026","at":"18:31","text":"Rappel : on émaille jeudi","memory":"s409f3cd2"},
+"18657":{"app":"Snapchat","with":"Laia ✨","mine":false,"day":"18 Oct 2026","at":"14:30","text":"és preciós. el vull per Nadal","memory":null},
 "25682":{"app":"X","with":"Marc Soler","mine":true,"day":"21 Mar 2023","at":"01:50","text":"no mucho. no duermo, no me concentro. creo que tengo que parar","memory":"sb2945ba6"},
 "25683":{"app":"X","with":"Marc Soler","mine":false,"day":"21 Mar 2023","at":"01:52","text":"para. lo que haga falta. ¿quieres que vaya este finde?","memory":"sb2945ba6"},
 "25684":{"app":"X","with":"Marc Soler","mine":true,"day":"21 Mar 2023","at":"02:05","text":"gracias. de verdad. Hugo está aquí. pero gracias","memory":"sb2945ba6"},

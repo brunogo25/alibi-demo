@@ -24,7 +24,7 @@
   let index = -1;
 
   const d = {
-    app, tell, map: null, show: null, thing: $("thing"), step: null, words: null, isDone: false, quick: false,
+    app, tell, map: null, thing: $("thing"), step: null, words: null, isDone: false, quick: false,
     get W() { return innerWidth; }, get H() { return innerHeight; }, get wide() { return !narrow.matches; }, get edge() { return innerWidth > 760 ? 44 : 22; }, get calm() { return still.matches; },
     /** Where a step's picture goes: under the words, over the button. */
     room() { const say = $("say").getBoundingClientRect(), x = say.left, y = say.bottom + (d.wide ? Math.min(56, innerHeight * 0.05) : 14); return { x, y, w: innerWidth - 2 * x, h: d.foot() - (d.wide ? 34 : 14) - y }; },
@@ -50,9 +50,7 @@
       requestAnimationFrame(tick);
       return one;
     },
-    later(what, ms) { const one = { finish() { if (!running.delete(one)) return; clearTimeout(timer); what(); } }, timer = setTimeout(() => one.finish(), d.calm ? Math.min(ms, 60) : ms); running.add(one); return one; },
-    /** What was to come does not: a hand has taken over. */
-    still() { running.clear(); },
+    later(what, ms) { const one = { finish() { if (!running.delete(one)) return; clearTimeout(timer); what(); }, cancel() { running.delete(one); clearTimeout(timer); } }, timer = setTimeout(() => one.finish(), d.calm ? Math.min(ms, 60) : ms); running.add(one); return one; },
     moving: () => running.size > 0 || d.map.busy(),
     hurry() {
       // What ends may start something else: that ends too, a few times over.
@@ -135,7 +133,6 @@
     [...$("index").children].forEach((t) => { const on = t.dataset.step === step.id; t.classList.toggle("on", on); if (on) t.setAttribute("aria-current", "step"); else t.removeAttribute("aria-current"); });
     $("skip").hidden = to === STEPS.length - 1 && !app;
     $("skip").textContent = to === STEPS.length - 1 ? frame.close : frame.skip;
-    if (!step.window) d.show.off();
     step.enter(d);
     // Back to a step that was seen: it is all there.
     if (to < was && !step.free) d.hurry();
@@ -168,7 +165,6 @@
     $("upright").textContent = frame.upright;
     $("ticks").replaceChildren(...STEPS.map(() => document.createElement("i")));
     $("index").replaceChildren(...STEPS.filter((s) => W.steps[s.id].tab).map((s) => { const b = document.createElement("button"); b.type = "button"; b.dataset.step = s.id; b.textContent = W.steps[s.id].tab; b.onclick = () => go(list.indexOf(s.id), true); return b; }));
-    d.show = window.AlibiShow($("app"), W.frame);
     d.map = window.AlibiMap.mount($("map"), window.LUCIA, {
       onPick: (key) => d.step.onPick?.(d, key), onHover: tip,
     });
