@@ -1,9 +1,10 @@
 // The walk: one step at a time, forward and back, and what they all share (the title, the button, the ticks, the keys).
 //
-//   → Enter Space   goes on (first, what is still playing gets to its end)      ←   the step before      0 to 6   that step
+//   → Enter Space   goes on (first, what is still playing gets to its end)      ←   the step before      0 to 9   that step
 //   End   the last one      P   hides the button and the frame (for a picture)      Esc   closes what is open
-//   #repeat         opens a step at once          ?words   a small arrow turns a title's other versions
+//   #talk           opens a step at once          ?words   a small arrow turns a title's other versions
 //
+// The list at the top is everything Alibi does, always in sight: a word there opens it.
 // Everything on a step plays by itself: nobody has to find what to click. Whatever moves was started by `tween` or `later`: a click
 // in the middle takes it all to its end, so nothing waits and nothing queues.
 //
@@ -12,7 +13,6 @@
 "use strict";
 (() => {
   const STEPS = window.STEPS, W = window.WORDS, app = window.ALIBI_APP === true, $ = (id) => document.getElementById(id);
-  const SECONDS = [8, 18, 22, 20, 14, 14, 0];
   const still = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-width: 760px), (max-aspect-ratio: 1/1)"), editing = new URLSearchParams(location.search).has("words");
   const words = (w) => (app && w.app ? { ...w, ...w.app } : w), frame = words(W.frame);
   const tell = (what) => window.webkit?.messageHandlers?.demo?.postMessage(what);
@@ -24,7 +24,7 @@
   let index = -1;
 
   const d = {
-    app, tell, map: null, thing: $("thing"), step: null, words: null, isDone: false, quick: false,
+    app, tell, map: null, show: null, thing: $("thing"), step: null, words: null, isDone: false, quick: false,
     get W() { return innerWidth; }, get H() { return innerHeight; }, get wide() { return !narrow.matches; }, get edge() { return innerWidth > 760 ? 44 : 22; }, get calm() { return still.matches; },
     /** Where a step's picture goes: under the words, over the button. */
     room() { const say = $("say").getBoundingClientRect(), x = say.left, y = say.bottom + (d.wide ? Math.min(56, innerHeight * 0.05) : 14); return { x, y, w: innerWidth - 2 * x, h: d.foot() - (d.wide ? 34 : 14) - y }; },
@@ -51,6 +51,8 @@
       return one;
     },
     later(what, ms) { const one = { finish() { if (!running.delete(one)) return; clearTimeout(timer); what(); } }, timer = setTimeout(() => one.finish(), d.calm ? Math.min(ms, 60) : ms); running.add(one); return one; },
+    /** What was to come does not: a hand has taken over. */
+    still() { running.clear(); },
     moving: () => running.size > 0 || d.map.busy(),
     hurry() {
       // What ends may start something else: that ends too, a few times over.
@@ -130,13 +132,13 @@
     $("line").firstChild.style.animationDelay = "240ms";
     label();
     [...$("ticks").children].forEach((t, i) => t.classList.toggle("on", i <= to));
-    const left = SECONDS.slice(to).reduce((a, b) => a + b, 0);
-    $("left").textContent = left > 45 ? `${Math.max(1, Math.round(left / 60))} ${frame.left}` : left ? frame.soon : "";
+    [...$("index").children].forEach((t) => { const on = t.dataset.step === step.id; t.classList.toggle("on", on); if (on) t.setAttribute("aria-current", "step"); else t.removeAttribute("aria-current"); });
     $("skip").hidden = to === STEPS.length - 1 && !app;
     $("skip").textContent = to === STEPS.length - 1 ? frame.close : frame.skip;
+    if (!step.window) d.show.off();
     step.enter(d);
     // Back to a step that was seen: it is all there.
-    if (to < was) d.hurry();
+    if (to < was && !step.free) d.hurry();
     if (location.hash.slice(1) !== step.id) history.replaceState(null, "", "#" + step.id);
   }
 
@@ -144,7 +146,7 @@
   function next() {
     if (index === STEPS.length - 1) { if (app) tell(window.ALIBI_MAP ? "map" : "close"); else if (W.get) location.href = W.get; else d.step.ask(d); return; }
     if (!d.isDone) { d.hurry(); d.done(); return; }
-    d.hurry();
+    if (!d.step.free) d.hurry();
     go(index + 1);
   }
 
@@ -160,10 +162,13 @@
 
   // ── begin
   const start = () => {
+    document.body.classList.toggle("in-app", app);
     const list = STEPS.map((s) => s.id), at = list.indexOf(location.hash.slice(1));
     $("who").textContent = frame.who;
     $("upright").textContent = frame.upright;
     $("ticks").replaceChildren(...STEPS.map(() => document.createElement("i")));
+    $("index").replaceChildren(...STEPS.filter((s) => W.steps[s.id].tab).map((s) => { const b = document.createElement("button"); b.type = "button"; b.dataset.step = s.id; b.textContent = W.steps[s.id].tab; b.onclick = () => go(list.indexOf(s.id), true); return b; }));
+    d.show = window.AlibiShow($("app"), W.frame);
     d.map = window.AlibiMap.mount($("map"), window.LUCIA, {
       onPick: (key) => d.step.onPick?.(d, key), onHover: tip,
     });
@@ -184,11 +189,11 @@
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (index) go(index - 1); }
     else if (e.key === "End") go(STEPS.length - 1);
     else if (e.key === "Home") go(0);
-    else if (/^[0-6]$/.test(e.key)) go(Number(e.key));
+    else if (/^[0-9]$/.test(e.key)) go(Number(e.key));
     else if (e.key === "p" || e.key === "P") document.body.classList.toggle("quiet");
     else if (e.key === "Escape") { if (!d.step.escape?.(d) && app) tell("close"); }
   });
   let sized = 0;
-  addEventListener("resize", () => { clearTimeout(sized); sized = setTimeout(() => { if (!d.step) return; d.hurry(); fit(); d.step.size?.(d); }, 120); });
+  addEventListener("resize", () => { clearTimeout(sized); sized = setTimeout(() => { if (!d.step) return; if (!d.step.free) d.hurry(); fit(); d.step.size?.(d); }, 120); });
   start();
 })();
